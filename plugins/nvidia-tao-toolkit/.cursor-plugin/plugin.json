@@ -20,7 +20,6 @@
     "vlm",
     "automl"
   ],
-  "logo": "assets/nvidia.png",
   "skills": [
     "./skills/paidf-cosmos-predict",
     "./skills/tao-analyze-changenet-rca",
