@@ -1,6 +1,28 @@
 # NVIDIA [TAO Skill Bank](https://github.com/NVIDIA-TAO/tao-skill-bank)
 
+[![NVIDIA Verified Plugin](https://img.shields.io/badge/NVIDIA-Verified%20Plugin-76B900?style=flat&logo=nvidia&logoColor=white)](https://github.com/NVIDIA/skills#plugin-catalog)
+
 Portable agent skills for training, evaluating, and running inference on NVIDIA TAO models. Works with Claude Code, Codex, Gemini CLI, or any coding agent that speaks the [Agent Skills open standard](https://agentskills.io). Most local Docker model/data actions need only Docker plus NVIDIA Container Toolkit; application workflows may declare small host-Python requirements for deterministic state and analysis adapters. Advanced features—job tracking, multi-node, S3 I/O—are built in, not bolted on: platform skills implement a four-verb execution contract over their native CLI with no `nvidia-tao-sdk`. See [Execution: no SDK required](#execution-no-sdk-required).
+
+## Install the NVIDIA Verified Plugin
+
+`nvidia-tao-toolkit` is an NVIDIA Verified Plugin in
+the [NVIDIA/skills](https://github.com/NVIDIA/skills#plugin-catalog) catalog.
+Add that catalog's marketplace, `nvidia-official`, and install the plugin from
+it:
+
+| Agent | Install from the NVIDIA/skills marketplace |
+|---|---|
+| Claude Code | `/plugin marketplace add NVIDIA/skills`, then `/plugin install nvidia-tao-toolkit@nvidia-official` |
+| Codex | `codex plugin marketplace add NVIDIA/skills`, then `codex plugin add nvidia-tao-toolkit@nvidia-official` |
+| Cursor | Install from the [Cursor Marketplace](https://cursor.com/marketplace/nvidia/nvidia-tao-toolkit), or add the `NVIDIA/skills` marketplace |
+
+The catalog mirrors the signed package from this repository's `release/latest`
+branch, with the plugin card and benchmark results from NVIDIA's plugin
+verification. How NVIDIA signs, scans, and evaluates skills and plugins is
+documented at [docs.nvidia.com/skills](https://docs.nvidia.com/skills). The
+alternative is this repository's own marketplace, pinned to a release tag: see
+[Install](#install).
 
 ## Branching strategy
 
@@ -48,7 +70,7 @@ On Claude Code, `tao-skills` stays available as an alias of `nvidia-tao-toolkit`
 more release, so existing installs keep working. On Codex, the installer script
 below picks the right name for whichever release it installs.
 
-### Claude Code
+### Claude Code (latest dev from this repo)
 
 In a Claude Code session, add the marketplace at the release tag and install the plugin:
 
@@ -59,7 +81,7 @@ In a Claude Code session, add the marketplace at the release tag and install the
 
 That's it — no `git clone`, no `pip install`. The TAO Skill Bank plugin bundles all skills (every model, data, platform, application, and core helper skill). The plugin's [`SessionStart`](hooks/session_start.sh) hook loads the [`AGENTS.md`](AGENTS.md) identity at the start of every session.
 
-### Codex
+### Codex (latest dev from this repo)
 
 Codex setup has **two independent pieces** — the plugin (which surfaces the skills to Codex) and the agent identity, which you add to the `AGENTS.md` of a project you work in. You need both for parity with Claude Code; the second is opt-in and changes only that one file.
 
