@@ -117,7 +117,7 @@ Data source overrides are **mandatory for every action**. Each `data_sources` en
 ### Step 4 — Run
 
 Create writable home/cache directories inside the mounted output path before using
-`--user`. Some TAO containers do not have an `/etc/passwd` entry for the host UID,
+`--user`. Some TAO containers do not have a passwd entry for the host UID,
 and PyTorch / matplotlib need writable cache paths when running as that UID.
 
 ```bash

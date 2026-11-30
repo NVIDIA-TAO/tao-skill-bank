@@ -226,7 +226,6 @@ def build_docker_argv(
         "-e", f"USER={username}",
         "-e", f"LOGNAME={username}",
         "-e", "HOME=/tmp",
-        "-v", "/etc/passwd:/etc/passwd:ro",
         "-v", "/etc/group:/etc/group:ro",
         "--mount", _mount(config_host, CONTAINER_CONFIG, readonly=True),
         "--mount", _mount(adapter_host, CONTAINER_ADAPTER, readonly=True),

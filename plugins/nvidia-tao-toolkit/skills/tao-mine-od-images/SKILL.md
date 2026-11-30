@@ -92,7 +92,7 @@ docker run --rm --gpus "$GPU_COUNT" --shm-size=8g --network=host \
   tmm unique_neighbor_matching -e "$SPEC"
 ```
 
-Do not pass `--user $(id -u):$(id -g)` to the TAO data-services container; some TAO DS images call `getpass.getuser()` at startup and fail when the UID is not in `/etc/passwd`.
+Do not pass `--user $(id -u):$(id -g)` to the TAO data-services container; some TAO DS images call `getpass.getuser()` at startup and fail when the UID is not in the image's passwd file.
 
 ## Generate A Spec
 

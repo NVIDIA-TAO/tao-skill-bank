@@ -91,7 +91,7 @@ docker run --rm --gpus all --shm-size=8g --network=host \
 `nvidia-smi -L` unconditionally before dispatching any subtask, so a container started
 without GPU access dies with `FileNotFoundError: 'nvidia-smi'` before `kpi_analyze` runs.
 
-Do not pass `--user $(id -u):$(id -g)`; some TAO DS images call `getpass.getuser()` at startup and fail when the UID is not in `/etc/passwd`.
+Do not pass `--user $(id -u):$(id -g)`; some TAO DS images call `getpass.getuser()` at startup and fail when the UID is not in the image's passwd file.
 
 ## Generate A Spec
 
