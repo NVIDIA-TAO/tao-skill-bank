@@ -19,7 +19,7 @@ a user starts it.
 | `versions.yaml` | The container image tags and Python wheel pins that skills and the resolvers read. |
 | `catalog/` | `skill-layers.json`, which records the layer of every skill (applications, core, data, models or platform), and the manifests that describe a whole layer. |
 | `templates/` | Job templates for Kubernetes and SLURM. |
-| `assets/` | The NVIDIA logo, `nvidia.png`, that the Codex manifest names as the icon of the plugin. |
+| `assets/` | The NVIDIA logo, `nvidia.png`, that the Codex and Cursor manifests name as the icon of the plugin. |
 | `AGENTS.md` | The agent guidance: the TAO agent identity and its discovery flow. `scripts/tao_agent_identity.py` adds it to a project. |
 | `evals/evals.json` | The task file that NVIDIA's plugin verification evaluates the plugin with. It is not a Claude Code eval suite. |
 | `plugin.json` and the `.<host>-plugin/` folders | The plugin manifests: Agent Plugins 1.0.0 at the root, and one folder for each host: `.claude-plugin/`, `.cursor-plugin/` and, unless the build left it out, `.codex-plugin/`. |
