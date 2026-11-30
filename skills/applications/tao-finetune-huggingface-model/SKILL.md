@@ -27,7 +27,10 @@ metadata:
   version: "0.1.0"
 allowed-tools: Read Bash Write
 ---
-<!-- Copyright (c) 2026, NVIDIA CORPORATION. All rights reserved. Licensed under the Apache License, Version 2.0; see http://www.apache.org/licenses/LICENSE-2.0 -->
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: CC-BY-4.0 AND Apache-2.0
+-->
 
 # tao-finetune-huggingface-model
 
