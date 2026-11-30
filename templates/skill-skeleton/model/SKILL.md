@@ -5,7 +5,7 @@ description: >-
   Use when the user asks to "fine-tune REPLACE-WITH-NETWORK", "train
   REPLACE-WITH-NETWORK on REPLACE-WITH-DATA-TYPE", or mentions
   REPLACE-WITH-DOMAIN-TERMS. Include literal trigger phrases.
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: Requires docker + nvidia-container-toolkit + NGC API key.
 metadata:
   author: REPLACE-WITH-AUTHOR-NAME

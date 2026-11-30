@@ -5,7 +5,7 @@ description: >-
   Use when the user asks to "REPLACE-WITH-INTENT", or mentions
   REPLACE-WITH-DOMAIN-TERMS. Include literal trigger phrases the user is
   likely to say.
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: REPLACE — typical examples — `Requires docker + nvidia-container-toolkit.` (containerized) or `Requires Python 3.8+ and Pillow.` (local script)
 metadata:
   author: REPLACE-WITH-AUTHOR-NAME

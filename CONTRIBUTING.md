@@ -58,6 +58,8 @@ Use the comment style for the file's language. The check passes as long as **bot
 
 Files that legitimately cannot carry a header (e.g. generated files or data) may be listed, one repo-relative path per line, in `.github/hooks/license_header_exclude.txt`.
 
+Documentation and skill files (Markdown, including `SKILL.md`) need no header. They are covered by the dual license in [`LICENSE`](LICENSE): CC-BY-4.0 for documentation, skills and assets, and Apache-2.0 for source code. Source files keep the Apache-2.0 header above.
+
 ## Signing your work (DCO)
 
 * We require that all contributors "sign-off" on their commits. This certifies that the contribution is your original work, or you have rights to submit it under the same license, or a compatible license.

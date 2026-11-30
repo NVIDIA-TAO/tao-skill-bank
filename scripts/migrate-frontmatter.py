@@ -5,7 +5,7 @@
 """Bulk-add DAFT-style frontmatter fields to every SKILL.md.
 
 Mechanical fields (no per-skill judgment required):
-  - license: Apache-2.0          (always — required by validator)
+  - license: Apache-2.0 AND CC-BY-4.0  (always — required by validator)
   - metadata.author              (from `git log` — top contributors to the file)
   - metadata.version: "0.1"      (default starting version)
   - compatibility:               (heuristic per layer + presence of container_image)
@@ -247,7 +247,7 @@ def migrate_one(skill_md: str, apply: bool) -> str | None:
 
     # license (required)
     if "license" not in fm:
-        fm["license"] = "Apache-2.0"
+        fm["license"] = "Apache-2.0 AND CC-BY-4.0"
         actions.append("+license")
 
     # compatibility

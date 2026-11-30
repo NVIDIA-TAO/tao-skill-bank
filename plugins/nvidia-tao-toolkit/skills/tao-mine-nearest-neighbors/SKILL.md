@@ -3,7 +3,7 @@ name: tao-mine-nearest-neighbors
 description: >-
   Run TAO Data Services TMM nearest-neighbor mining from embedding parquet files.
   Use when a workflow needs to mine source samples closest to target samples.
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: Requires docker, nvidia-container-toolkit, one or more CUDA GPUs, and the TAO data-services container pinned in versions.yaml.
 metadata:
   author: NVIDIA Corporation

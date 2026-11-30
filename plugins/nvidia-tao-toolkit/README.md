@@ -23,7 +23,7 @@ a user starts it.
 | `AGENTS.md` | The agent guidance: the TAO agent identity and its discovery flow. `scripts/tao_agent_identity.py` adds it to a project. |
 | `evals/evals.json` | The task file that NVIDIA's plugin verification evaluates the plugin with. It is not a Claude Code eval suite. |
 | `plugin.json` and the `.<host>-plugin/` folders | The plugin manifests: Agent Plugins 1.0.0 at the root, and one folder for each host: `.claude-plugin/`, `.cursor-plugin/` and, unless the build left it out, `.codex-plugin/`. |
-| `LICENSE` | The Apache License 2.0. |
+| `LICENSE` | The dual licence: the Apache License 2.0 and CC-BY-4.0. |
 
 This folder is generated from the repository
 https://github.com/NVIDIA-TAO/tao-skill-bank and is not edited by hand.
@@ -102,7 +102,8 @@ and the check in `tao-setup` reports names only.
 
 ## Licence
 
-The plugin is licensed under the Apache License 2.0; the text is in `LICENSE`.
+The plugin is dual-licensed: documentation, skills and assets under CC-BY-4.0, and source code under
+the Apache License 2.0. Both texts are in `LICENSE`.
 Each skill states its licence in the `license` field of its `SKILL.md`.
 
 ## Reporting issues

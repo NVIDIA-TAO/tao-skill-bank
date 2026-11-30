@@ -2,7 +2,7 @@
 name: paidf-cosmos-predict
 description: >-
   Prepare and run PAIDF Cosmos Predict video generation for DEFT media samples.
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: Requires docker + nvidia-container-toolkit, a reachable OpenAI-compatible VLM captioning endpoint, and access to the PAIDF augmentation image.
 metadata:
   author: NVIDIA Corporation

@@ -5,7 +5,7 @@ description: >-
   Use when the user asks to "deploy on REPLACE-PLATFORM", "run on
   REPLACE-PLATFORM", or mentions the platform's distinctive concepts (e.g.,
   resource shape, instance, node group).
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: REPLACE — examples — `Requires the brev CLI and an active brev login.` or `Requires kubectl configured against a GPU cluster and <PLATFORM>_API_TOKEN.`
 metadata:
   author: REPLACE-WITH-AUTHOR-NAME
