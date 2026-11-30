@@ -5,7 +5,7 @@ description: >-
   of <N> stages: <stage 1> → <stage 2> → … → <stage N>.
   Use when the user asks to "REPLACE-WITH-INTENT-1", "REPLACE-WITH-INTENT-2",
   or mentions REPLACE-WITH-DOMAIN-TERMS. Include literal trigger phrases.
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: Requires docker + nvidia-container-toolkit. Sub-skills declare additional requirements.
 metadata:
   author: REPLACE-WITH-AUTHOR-NAME

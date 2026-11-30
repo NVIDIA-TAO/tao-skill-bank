@@ -71,7 +71,7 @@ description: >-               # 1-3 sentences. Include literal trigger phrases.
                               # No literal `<` / XML-like tokens (the signer rejects
                               # them as "Description contains XML tags"). Use "below"
                               # or "under" instead of `<`.
-license: Apache-2.0           # Apache-2.0 unless your skill has a different license
+license: Apache-2.0 AND CC-BY-4.0  # the repository's dual license (see LICENSE)
 compatibility: Requires docker + nvidia-container-toolkit + NGC API key.
                               # Runtime requirements only. ≤ 500 characters.
 metadata:
@@ -549,7 +549,7 @@ Start a session, ask the agent to exercise the skill. Verify the agent reads it,
 ## Checklist
 
 - [ ] Skill directory is kebab-case at the right layer.
-- [ ] Frontmatter has `name`, `description` with trigger phrases, `license: Apache-2.0`.
+- [ ] Frontmatter has `name`, `description` with trigger phrases, `license: Apache-2.0 AND CC-BY-4.0`.
 - [ ] Optional: `compatibility`, `metadata.author`, `metadata.version`, `allowed-tools` populated.
 - [ ] Body has Quick Start (or scripts/, hooks/, references/skill_info.yaml) — agent-runnable.
 - [ ] If the skill is non-trivial: External Dependencies, CLI Reference, Output Structure, Known Pitfalls sections present.

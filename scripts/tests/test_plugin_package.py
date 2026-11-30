@@ -287,10 +287,13 @@ def test_package_readme_is_the_one_kept_for_the_package_and_true_of_it(folder):
 
     # Licence: the one the manifests and the LICENSE file state, in the section on it.
     licence = readme.split("\n## Licence\n")[1].split("\n## ")[0]
-    assert "The plugin is licensed under the Apache License 2.0" in " ".join(licence.split())
-    assert len(re.findall(r"(?i)licen[cs]ed under", licence)) == 1
-    assert _json(folder / "plugin.json")["license"] == "Apache-2.0"
-    assert "Apache License" in _text(folder / "LICENSE") and "Version 2.0" in _text(folder / "LICENSE")
+    assert "The plugin is dual-licensed" in " ".join(licence.split())
+    assert "CC-BY-4.0" in licence and "Apache License 2.0" in licence
+    assert len(re.findall(r"(?i)dual-licen[cs]ed", licence)) == 1
+    assert _json(folder / "plugin.json")["license"] == "Apache-2.0 AND CC-BY-4.0"
+    licence_text = _text(folder / "LICENSE")
+    assert "Apache License" in licence_text and "Version 2.0" in licence_text
+    assert "Creative Commons Attribution 4.0 International Public License" in licence_text
     for name in _repository_skills():
         frontmatter = _text(folder / "skills" / name / "SKILL.md").split("---", 2)[1]
         assert re.search(r"^license: \S", frontmatter, re.M), name

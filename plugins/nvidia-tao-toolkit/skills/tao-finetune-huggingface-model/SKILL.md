@@ -14,7 +14,7 @@ description: >
   emit rerun skill. Do not use for any Hugging Face model ID claimed by a
   dedicated model skill; the model skill and its declared execution
   environment take precedence.
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 tags:
   - finetuning
   - huggingface

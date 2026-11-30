@@ -237,7 +237,7 @@ for skill_md in iter_skill_files():
     elif '<' in str(fm.get('description', '')):
         print(f"ERROR: {skill_md} — `description` contains '<' (XML-like token). Rewrite using 'below'/'under' or describe in words; the signer's scanner flags this as 'Description contains XML tags'.", file=sys.stderr); errs += 1
     if 'license' not in fm:
-        print(f"ERROR: {skill_md} — missing `license`. Add `license: Apache-2.0` (see docs/authoring.md).", file=sys.stderr); errs += 1
+        print(f"ERROR: {skill_md} — missing `license`. Add `license: Apache-2.0 AND CC-BY-4.0` (see docs/authoring.md).", file=sys.stderr); errs += 1
     if 'compatibility' not in fm:
         print(f"ERROR: {skill_md} — missing `compatibility:` (runtime requirements). See docs/authoring.md for examples.", file=sys.stderr); errs += 1
     else:

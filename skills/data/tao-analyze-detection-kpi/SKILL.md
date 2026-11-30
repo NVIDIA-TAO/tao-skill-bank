@@ -5,7 +5,7 @@ description: >-
   ground truth to compute per-class TP/FP/FN/TN, precision, recall, accuracy, and AP at a fixed IoU.
   Use when an object detection workflow needs per-class mAP reported after inference, or when the user
   asks to "run KPI analyze", "compute detection mAP", or "score my OD predictions against ground truth".
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: Requires docker, nvidia-container-toolkit, and the TAO data-services container pinned in versions.yaml.
 metadata:
   author: NVIDIA Corporation

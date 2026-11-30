@@ -161,7 +161,7 @@ pipeline. The checks below run there.
 | `metadata.version` | **Strict quoted semver `"x.y.z"`**. `"0.1"`, `"0.4"`, `"0.1-ea"` all fail. Start at `"0.1.0"`. |
 | `metadata.author` | Must be present. |
 | `name` | Must equal the directory name (kebab-case). |
-| `license` | Must be present (`Apache-2.0` unless your skill has a different license). |
+| `license` | Must be present (`Apache-2.0 AND CC-BY-4.0`, the repository's dual license, unless your skill has a different license). |
 | `tags` | Top-level `tags:` must be present and **non-empty**. |
 | `compatibility` | Must be present and **≤ 500 characters**. |
 | `description` | **No angle-bracket / XML-like tokens.** A literal `<` (e.g. `FAR < 0.1%`, `<workspace>`) trips "Description contains XML tags." Write "below" / "under" or describe in words. |

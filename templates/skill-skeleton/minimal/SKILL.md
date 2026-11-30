@@ -5,7 +5,7 @@ description: >-
   Use when the user asks to "REPLACE-WITH-INTENT-1", "REPLACE-WITH-INTENT-2",
   or mentions REPLACE-WITH-DOMAIN-TERMS. Include literal trigger phrases the
   user is likely to say.
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 # OPTIONAL — fill in when authoring (validator warns if missing):
 # compatibility: Describe runtime requirements only — what the user must have installed (docker, CLI, Python packages, env vars). Do NOT mention agent harness; the skill bank is harness-agnostic.
 # metadata:
