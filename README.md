@@ -68,7 +68,7 @@ On Claude Code, `tao-skills` stays available as an alias of `nvidia-tao-toolkit`
 more release, so existing installs keep working. On Codex, the installer script
 below picks the right name for whichever release it installs.
 
-### Claude Code
+### Claude Code (latest dev from this repo)
 
 In a Claude Code session, add the marketplace at the release tag and install the plugin:
 
@@ -79,7 +79,7 @@ In a Claude Code session, add the marketplace at the release tag and install the
 
 That's it — no `git clone`, no `pip install`. The TAO Skill Bank plugin bundles all skills (every model, data, platform, application, and core helper skill). The plugin's [`SessionStart`](hooks/session_start.sh) hook loads the [`AGENTS.md`](AGENTS.md) identity at the start of every session.
 
-### Codex
+### Codex (latest dev from this repo)
 
 Codex setup has **two independent pieces** — the plugin (which surfaces the skills to Codex) and `AGENTS.md` (which loads the agent identity). You need both for parity with Claude Code.
 
