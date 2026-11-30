@@ -79,7 +79,8 @@ AGENT_PLUGINS_KEYS = {
 }
 AGENT_PLUGINS_NAME = re.compile(r"^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$")
 TOP_LEVEL = {
-    ".claude-plugin", ".codex-plugin", ".cursor-plugin", "AGENTS.md", "LICENSE", "README.md",
+    ".claude-plugin", ".codex-plugin", ".cursor-plugin", "AGENTS.md", "LICENSE", "LICENSE-CC-BY-4.0",
+    "README.md",
     "catalog", "evals", "hooks", "plugin.json", "scripts", "skills", "templates", "versions.yaml",
 }
 REPOSITORY_ONLY = (
@@ -179,7 +180,8 @@ def test_membership_file_records_the_layer_of_every_skill(folder):
 def test_required_root_files_are_present(folder):
     for relative in (
         "plugin.json", ".claude-plugin/plugin.json", ".cursor-plugin/plugin.json",
-        ".codex-plugin/plugin.json", "evals/evals.json", "LICENSE", "AGENTS.md", "versions.yaml",
+        ".codex-plugin/plugin.json", "evals/evals.json", "LICENSE", "LICENSE-CC-BY-4.0", "AGENTS.md",
+        "versions.yaml",
         "README.md", "hooks/hooks.json", "hooks/session_start.sh", "scripts/skill_layers.py",
         "scripts/tao_agent_identity.py",
         "catalog/schemas.manifest.json", "catalog/automl_support.json",
@@ -253,7 +255,7 @@ def test_package_readme_is_the_one_kept_for_the_package_and_true_of_it(folder):
     for token in sorted(set(README_NAMES.findall(readme))):
         if "/" in token:
             assert (folder / token).exists(), token
-        elif re.search(r"\.(?:md|json|yaml|sh|py)$", token) or token == "LICENSE":
+        elif re.search(r"\.(?:md|json|yaml|sh|py)$", token) or token in ("LICENSE", "LICENSE-CC-BY-4.0"):
             assert token in names, token
         elif token.startswith("tao-"):
             assert (folder / "skills" / token / "SKILL.md").is_file(), token
@@ -285,15 +287,17 @@ def test_package_readme_is_the_one_kept_for_the_package_and_true_of_it(folder):
     assert sorted(re.findall(r"`([A-Z][A-Z0-9_]+)`", section)) == sorted(looked_for)
     assert len(looked_for) == 8
 
-    # Licence: the one the manifests and the LICENSE file state, in the section on it.
+    # Licence: the one the manifests and the two licence files state, in the section on it.
     licence = readme.split("\n## Licence\n")[1].split("\n## ")[0]
     assert "The plugin is dual-licensed" in " ".join(licence.split())
     assert "CC-BY-4.0" in licence and "Apache License 2.0" in licence
     assert len(re.findall(r"(?i)dual-licen[cs]ed", licence)) == 1
     assert _json(folder / "plugin.json")["license"] == "Apache-2.0 AND CC-BY-4.0"
-    licence_text = _text(folder / "LICENSE")
-    assert "Apache License" in licence_text and "Version 2.0" in licence_text
-    assert "Creative Commons Attribution 4.0 International Public License" in licence_text
+    assert "`LICENSE`" in licence and "`LICENSE-CC-BY-4.0`" in licence
+    apache_text, cc_text = _text(folder / "LICENSE"), _text(folder / "LICENSE-CC-BY-4.0")
+    assert "Apache License" in apache_text and "Version 2.0" in apache_text
+    assert "Creative Commons" not in apache_text
+    assert "Creative Commons Attribution 4.0 International Public License" in cc_text
     for name in _repository_skills():
         frontmatter = _text(folder / "skills" / name / "SKILL.md").split("---", 2)[1]
         assert re.search(r"^license: \S", frontmatter, re.M), name

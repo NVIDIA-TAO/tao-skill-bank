@@ -452,4 +452,4 @@ PRs must pass all three before merge.
 
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
-This code is dual-licensed with documentation/skills/assets under the CC-BY-4.0 AND source code under Apache-2.0 license terms. The full license texts are in [LICENSE](LICENSE).
+This code is dual-licensed with documentation/skills/assets under the CC-BY-4.0 AND source code under Apache-2.0 license terms. The full license texts are in [LICENSE](LICENSE) (Apache-2.0) and [LICENSE-CC-BY-4.0](LICENSE-CC-BY-4.0).

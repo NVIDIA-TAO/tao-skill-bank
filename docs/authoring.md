@@ -71,7 +71,7 @@ description: >-               # 1-3 sentences. Include literal trigger phrases.
                               # No literal `<` / XML-like tokens (the signer rejects
                               # them as "Description contains XML tags"). Use "below"
                               # or "under" instead of `<`.
-license: Apache-2.0 AND CC-BY-4.0  # the repository's dual license (see LICENSE)
+license: Apache-2.0 AND CC-BY-4.0  # the repository's dual license (see LICENSE and LICENSE-CC-BY-4.0)
 compatibility: Requires docker + nvidia-container-toolkit + NGC API key.
                               # Runtime requirements only. ≤ 500 characters.
 metadata:

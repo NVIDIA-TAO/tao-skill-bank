@@ -117,7 +117,8 @@ TEXT_SUFFIXES = (
 SUPPORT_FILES = {
     "AGENTS.md": "agent guidance; the session-start hook prints it, and "
                  "scripts/tao_agent_identity.py adds it to a project",
-    "LICENSE": "licence of everything in the package",
+    "LICENSE": "Apache-2.0 text, the licence of the source code in the package",
+    "LICENSE-CC-BY-4.0": "CC-BY-4.0 text, the licence of the documentation, skills and assets in the package",
     "README.md": "what the plugin is and needs, for people and for plugin validators; the "
                  "session-start hook names its Credentials section",
     "versions.yaml": "image and wheel pins that skills and scripts/resolve_*.py read",
