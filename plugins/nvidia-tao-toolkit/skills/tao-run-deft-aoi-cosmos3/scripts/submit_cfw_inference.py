@@ -62,7 +62,7 @@ def build_docker_argv(
         "-e", f"USER={username}", "-e", f"LOGNAME={username}", "-e", "HOME=/tmp",
         "-e", f"TAO_JOB_ID={job_id}", "-e", f"TAO_RESULTS_ROOT={results_dir}",
         "-e", "PYTHONDONTWRITEBYTECODE=1",
-        "-v", "/etc/passwd:/etc/passwd:ro", "-v", "/etc/group:/etc/group:ro",
+        "-v", "/etc/group:/etc/group:ro",
         "--mount", _mount(workspace, str(workspace), readonly=True),
         "--mount", _mount(results_dir, str(results_dir), readonly=False),
         "-w", str(results_dir / "cwd"),

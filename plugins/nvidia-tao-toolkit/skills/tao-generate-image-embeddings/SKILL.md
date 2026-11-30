@@ -103,7 +103,7 @@ docker run --rm --gpus "$GPU_COUNT" --shm-size=8g --network=host \
   embedding image_embeddings -e "$SPEC"
 ```
 
-Keep `--user` and the identity env block above. The image imports `transformers` at startup, which calls `getpass.getuser()`; without `USER`/`LOGNAME` it fails with `KeyError: 'getpwuid(): uid not found: <uid>'` because the UID has no `/etc/passwd` entry. Do not work around it by running the container as root; that leaves root-owned outputs. This follows the launch contract in `tao-run-on-docker`.
+Keep `--user` and the identity env block above. The image imports `transformers` at startup, which calls `getpass.getuser()`; without `USER`/`LOGNAME` it fails with `KeyError: 'getpwuid(): uid not found: <uid>'` because the UID has no entry in the image's passwd file. Do not work around it by running the container as root; that leaves root-owned outputs. This follows the launch contract in `tao-run-on-docker`.
 
 To embed several parquets with one encoder, reuse the same spec and override the two paths per run:
 
