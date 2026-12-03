@@ -7,15 +7,16 @@ Portable agent skills for training, evaluating, and running inference on NVIDIA 
 ## Install the NVIDIA Verified Plugin
 
 `nvidia-tao-toolkit` is an NVIDIA Verified Plugin in
-the [NVIDIA/skills](https://github.com/NVIDIA/skills#plugin-catalog) catalog.
-Add that catalog's marketplace, `nvidia-official`, and install the plugin from
-it:
+the [NVIDIA plugin catalog](https://github.com/NVIDIA/skills/tree/main/plugins/nvidia-tao-toolkit).
+Install it where you run your agent:
 
-| Agent | Install from the NVIDIA/skills marketplace |
+| Where | Install |
 |---|---|
-| Claude Code | `/plugin marketplace add NVIDIA/skills`, then `/plugin install nvidia-tao-toolkit@nvidia-official` |
-| Codex | `codex plugin marketplace add NVIDIA/skills`, then `codex plugin add nvidia-tao-toolkit@nvidia-official` |
-| Cursor | Install from the [Cursor Marketplace](https://cursor.com/marketplace/nvidia/nvidia-tao-toolkit), or add the `NVIDIA/skills` marketplace |
+| Codex | [Install plugin](https://chatgpt.com/plugins/plugins_6b0d9efa6640819182beb65c9d5f848c) from the Codex plugin directory, or from the CLI: `codex plugin marketplace add NVIDIA/skills`, then `codex plugin add nvidia-tao-toolkit@nvidia-official` |
+| Cursor | [Install from Marketplace](https://cursor.com/marketplace/nvidia/nvidia-tao-toolkit) |
+| ClawHub | [View plugin](https://clawhub.ai/nvidia/plugins/nvidia-tao-toolkit), then install it in OpenClaw |
+| Claude Code | Run `/plugin marketplace add NVIDIA/skills`, then `/plugin install nvidia-tao-toolkit@nvidia-official` |
+| NVIDIA Build | [View plugins](https://build.nvidia.com/agentic-tools/plugins) on build.nvidia.com |
 
 The catalog mirrors the signed package from this repository's `release/latest`
 branch, with the plugin card and benchmark results from NVIDIA's plugin
