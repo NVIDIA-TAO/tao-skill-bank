@@ -5,6 +5,15 @@
 > execution now runs SDK-free over native platform CLIs (the four-verb contract).
 > References to those skills and to `build_entrypoint`/`*SDK` below are records of
 > the bank's state at review time, kept for provenance.
+>
+> **Layout note:** at review time every skill sat in a layer folder,
+> `skills/<layer>/<skill>/`, with the layers `applications`, `core`, `data`,
+> `models` and `platform`. Skills now sit at `skills/<skill>/`, and
+> `catalog/skill-layers.json` records the layer of each. The paths of skills
+> that still exist are written below in the current form, so that they can be
+> followed; a file that was removed after the review is no longer there. The
+> layer folders that "Scope" and the "Before" lists name, and the paths of the
+> removed skills, are records of the layout at review time.
 
 ## Contents
 
@@ -44,10 +53,10 @@ Reviewed 84 non-template `SKILL.md` files, 5 skill templates, and all packaged `
 metadata under `skills/models/`, `skills/data`, `skills/platform`, `skills/applications`, and helper
 `skills/core/`.
 
-Latest scope update: `skills/applications/tao-run-deft-aoi/SKILL.md` and
-`skills/data/tao-mine-aoi-images/SKILL.md` are intentionally left untouched. The AOI
+Latest scope update: `skills/tao-run-deft-aoi/SKILL.md` and
+`skills/tao-mine-aoi-images/SKILL.md` are intentionally left untouched. The AOI
 mining skill was reverted back to the `release/7.0.1` content. Per follow-up
-request, `skills/applications/tao-analyze-changenet-rca/SKILL.md` was also reverted
+request, `skills/tao-analyze-changenet-rca/SKILL.md` was also reverted
 back to `release/7.0.1`. Remaining workflow, model, data, and platform skills
 were refined against the skill-creator guidance.
 
@@ -128,10 +137,10 @@ Impact:
 The audit found four deploy metadata files that failed YAML parsing because
 plain scalar note strings contained unquoted colon patterns:
 
-- `skills/models/tao-train-fast-foundation-stereo/deploy/skill_info.yaml`
-- `skills/models/tao-train-mask2former/deploy/skill_info.yaml`
-- `skills/models/tao-train-ocrnet/deploy/skill_info.yaml`
-- `skills/models/tao-train-oneformer/deploy/skill_info.yaml`
+- `skills/tao-train-fast-foundation-stereo/deploy/skill_info.yaml`
+- `skills/tao-train-mask2former/deploy/skill_info.yaml`
+- `skills/tao-train-ocrnet/deploy/skill_info.yaml`
+- `skills/tao-train-oneformer/deploy/skill_info.yaml`
 
 Fixed:
 
@@ -175,10 +184,10 @@ Before:
 Fixed:
 
 - Added `upload_excludes: [inputs/]` to:
-  - `skills/data/tao-analyze-gaps-vlm-bcq/references/skill_info.yaml`
-  - `skills/data/tao-generate-image-grounding/references/skill_info.yaml`
-  - `skills/data/tao-generate-referring-expressions/references/skill_info.yaml`
-  - `skills/data/tao-generate-video-reasoning-annotations/references/skill_info.yaml`
+  - `skills/tao-analyze-gaps-vlm-bcq/references/skill_info.yaml`
+  - `skills/tao-generate-image-grounding/references/skill_info.yaml`
+  - `skills/tao-generate-referring-expressions/references/skill_info.yaml`
+  - `skills/tao-generate-video-reasoning-annotations/references/skill_info.yaml`
 
 Impact:
 
@@ -202,7 +211,7 @@ Fixed:
 
 Remaining:
 
-- `skills/models/tao-train-bevfusion/references/skill_info.yaml` still uses
+- `skills/tao-train-bevfusion/references/skill_info.yaml` still uses
   `nvcr.io/nvidia/tao/tao-toolkit:5.5.0-pyt`. The migration tool reports it as
   intentionally kept because there is no matching `versions.yaml` key. Decide
   whether BevFusion must stay pinned or should get a manifest key.
@@ -242,12 +251,12 @@ Impact:
 Fixed several non-application descriptions to use the recommended literal
 "Use when..." trigger form:
 
-- `skills/data/tao-analyze-gaps-vlm-bcq/SKILL.md`
-- `skills/data/tao-generate-anomalies/SKILL.md`
-- `skills/data/tao-route-visual-changenet-samples/SKILL.md`
-- `skills/platform/tao-run-on-docker/SKILL.md`
-- `skills/platform/tao-setup-nvidia-gpu-host/SKILL.md`
-- `skills/core/tao-list-capabilities/SKILL.md`
+- `skills/tao-analyze-gaps-vlm-bcq/SKILL.md`
+- `skills/tao-generate-anomalies/SKILL.md`
+- `skills/tao-route-visual-changenet-samples/SKILL.md`
+- `skills/tao-run-on-docker/SKILL.md`
+- `skills/tao-setup-nvidia-gpu-host/SKILL.md`
+- `skills/tao-list-capabilities/SKILL.md`
 
 Impact:
 
@@ -264,7 +273,7 @@ Before:
   harness-specific session hook.
 - Data output trees named a harness-specific session capture file as if every
   runtime produced the same artifact.
-- `skills/platform/tao-run-on-brev/SKILL.md` hard-checked a harness-local skill path
+- `skills/tao-run-on-brev/SKILL.md` hard-checked a harness-local skill path
   before using the Brev CLI.
 - `skills/platform/tao-run-platform/SKILL.md` still described "mode inference" even
   though action `mode` is now required metadata.
@@ -291,7 +300,7 @@ Impact:
 
 Before:
 
-- `skills/models/tao-train-dino/SKILL.md` contained a runtime placeholder about extending
+- `skills/tao-train-dino/SKILL.md` contained a runtime placeholder about extending
   launcher data-source mapping support.
 
 Fixed:
@@ -310,7 +319,7 @@ Before:
 
 - `Jenkinsfile.release` still referenced `tao_sdk_lepton` and a stale
   `cosmos_predict_2_5` key that does not match `versions.yaml`.
-- `skills/models/tao-train-visual-changenet/eval.slow-manual.config` described a
+- `skills/tao-train-visual-changenet/eval.slow-manual.config` described a
   Lepton/DGX Cloud manual eval even though this release branch removed Lepton
   support.
 
@@ -342,9 +351,9 @@ rubric:
 
 Explicit exclusions:
 
-- `skills/applications/tao-run-deft-aoi/SKILL.md`
-- `skills/data/tao-mine-aoi-images/SKILL.md`
-- `skills/applications/tao-analyze-changenet-rca/SKILL.md` (reverted by request)
+- `skills/tao-run-deft-aoi/SKILL.md`
+- `skills/tao-mine-aoi-images/SKILL.md`
+- `skills/tao-analyze-changenet-rca/SKILL.md` (reverted by request)
 
 Local schema exception:
 
@@ -360,11 +369,11 @@ Fixed workflow/example and long model/platform skill-body issues that were
 previously report-only:
 
 - Added literal `Use when` frontmatter triggers to the four HuggingFace rerun
-  example skills and `skills/applications/tao-run-automl-deft-pipeline/SKILL.md`.
+  example skills and `skills/tao-run-automl-deft-pipeline/SKILL.md`.
 - Removed hard-coded web-fetch tool, harness prompt, delegation, and
   harness-cache wording from in-scope workflow skills.
 - Renamed body-level trigger guidance so trigger routing lives in frontmatter.
-- Rewrote `skills/applications/tao-run-automl/SKILL.md` from a 1182-line reference dump
+- Rewrote `skills/tao-run-automl/SKILL.md` from a 1182-line reference dump
   into a compact workflow coordinator with explicit preflight, model support
   gates, algorithm policy, nested-spec guidance, metrics, monitoring, and
   result handoff.
@@ -377,12 +386,12 @@ previously report-only:
   that current `SKILL.md`, `skill_info.yaml`, schemas, and model/platform
   skills win on conflicts.
 - Compressed duplicated reference-level detail in
-  `skills/applications/tao-finetune-huggingface-model/SKILL.md` to 496 lines while
+  `skills/tao-finetune-huggingface-model/SKILL.md` to 496 lines while
   preserving gates and reference routing.
 - Reduced long in-scope model/platform skills under the target:
-  `skills/models/tao-train-dino/SKILL.md` 488 lines,
-  `skills/models/tao-finetune-cosmos-reason/SKILL.md` 498 lines, and
-  `skills/platform/tao-run-on-slurm/SKILL.md` 497 lines.
+  `skills/tao-train-dino/SKILL.md` 488 lines,
+  `skills/tao-finetune-cosmos-reason/SKILL.md` 498 lines, and
+  `skills/tao-run-on-slurm/SKILL.md` 497 lines.
 
 ### 14. Add reference navigation across the bank
 
@@ -405,11 +414,11 @@ surfaces. Fixed:
 
 These files still contain guideline findings, but are intentionally unchanged:
 
-- `skills/applications/tao-run-deft-aoi/SKILL.md`: missing literal `Use when`, has
+- `skills/tao-run-deft-aoi/SKILL.md`: missing literal `Use when`, has
   body trigger guidance, harness-specific wording, and is over 500 lines.
-- `skills/data/tao-mine-aoi-images/SKILL.md`: missing literal `Use when` and contains
+- `skills/tao-mine-aoi-images/SKILL.md`: missing literal `Use when` and contains
   harness-specific wording.
-- `skills/applications/tao-analyze-changenet-rca/SKILL.md`: reverted by request; it
+- `skills/tao-analyze-changenet-rca/SKILL.md`: reverted by request; it
   has harness-specific wording and is over 500 lines in the base version.
 
 ### Near-limit skills to watch
@@ -417,16 +426,16 @@ These files still contain guideline findings, but are intentionally unchanged:
 No in-scope production `SKILL.md` is over 500 lines after this pass. Near-limit
 skills that should be split before adding more detail:
 
-- `skills/models/tao-finetune-cosmos-reason/SKILL.md`: 498 lines.
-- `skills/platform/tao-run-on-slurm/SKILL.md`: 497 lines.
-- `skills/applications/tao-finetune-huggingface-model/SKILL.md`: 496 lines.
-- `skills/models/tao-train-depth-anything-v2/SKILL.md`: 492 lines.
-- `skills/models/tao-train-visual-changenet/SKILL.md`: 490 lines.
-- `skills/data/tao-generate-anomalies/SKILL.md`: 490 lines.
-- `skills/models/tao-train-dino/SKILL.md`: 488 lines.
-- `skills/models/tao-train-fast-foundation-stereo/SKILL.md`: 476 lines.
+- `skills/tao-finetune-cosmos-reason/SKILL.md`: 498 lines.
+- `skills/tao-run-on-slurm/SKILL.md`: 497 lines.
+- `skills/tao-finetune-huggingface-model/SKILL.md`: 496 lines.
+- `skills/tao-train-depth-anything-v2/SKILL.md`: 492 lines.
+- `skills/tao-train-visual-changenet/SKILL.md`: 490 lines.
+- `skills/tao-generate-anomalies/SKILL.md`: 490 lines.
+- `skills/tao-train-dino/SKILL.md`: 488 lines.
+- `skills/tao-train-fast-foundation-stereo/SKILL.md`: 476 lines.
 - `skills/platform/tao-run-platform/SKILL.md`: 473 lines.
-- `skills/applications/tao-port-huggingface-model/SKILL.md`: 470 lines.
+- `skills/tao-port-huggingface-model/SKILL.md`: 470 lines.
 
 Recommended split pattern:
 
@@ -486,9 +495,9 @@ Results:
   excluded/reverted areas, and no hard-coded harness/tool names or runtime
   placeholder markers in non-excluded Markdown.
 - The remaining findings are the explicitly excluded/reverted
-  `skills/applications/tao-run-deft-aoi/SKILL.md` and
-  `skills/data/tao-mine-aoi-images/SKILL.md`, plus reverted
-  `skills/applications/tao-analyze-changenet-rca/SKILL.md`.
+  `skills/tao-run-deft-aoi/SKILL.md` and
+  `skills/tao-mine-aoi-images/SKILL.md`, plus reverted
+  `skills/tao-analyze-changenet-rca/SKILL.md`.
 - Model/data/platform command actions now have `mode` coverage of 225/225.
 - Model/data command actions now have `upload_excludes` coverage of 221/221.
 - The migration dry-run reported zero applicable migrations and one intentionally

@@ -30,12 +30,14 @@ The minimum viable skill is a single `SKILL.md`. Everything else — `references
 
 | Layer | Use when the skill is… | Examples |
 |---|---|---|
-| `skills/models/` | A trainable network with `train` / `evaluate` / `inference` / `export` actions | `tao-finetune-cosmos-reason`, `tao-train-visual-changenet`, `tao-finetune-clip` |
-| `skills/data/` | A data transformation — preparation, analysis, embedding, filtering | `omniverse-sdg`, `mining`, `changenet-data-prepare` |
-| `skills/platform/` | A compute backend or runtime convention (where/how jobs run) | `tao-run-on-docker`, `tao-run-on-brev`, `tao-run-on-slurm`, `tao-run-on-kubernetes`, `tao-data-io` |
-| `skills/applications/` | A workflow composing multiple skills (orchestrator) | `tao-run-deft-aoi`, `tao-train-single-step` |
+| `models` | A trainable network with `train` / `evaluate` / `inference` / `export` actions | `tao-finetune-cosmos-reason`, `tao-train-visual-changenet`, `tao-finetune-clip` |
+| `data` | A data transformation — preparation, analysis, embedding, filtering | `omniverse-sdg`, `mining`, `changenet-data-prepare` |
+| `platform` | A compute backend or runtime convention (where/how jobs run) | `tao-run-on-docker`, `tao-run-on-brev`, `tao-run-on-slurm`, `tao-run-on-kubernetes`, `tao-data-io` |
+| `applications` | A workflow composing multiple skills (orchestrator) | `tao-run-deft-aoi`, `tao-train-single-step` |
 
 If you're unsure: produces a trained model artifact → model. Transforms data → data. Infrastructure → platform. Orchestrates → application.
+
+The layer is not a folder. Every skill sits at `skills/<skill>/`, and [`catalog/skill-layers.json`](../catalog/skill-layers.json) records the layer of each skill, so add the name of a new skill to the list of its layer there. Scripts ask `scripts/skill_layers.py` for the layer of a skill instead of reading it off a path. The file has a fifth layer, `core`, for the helper/router skills that section 7 describes.
 
 ## 1. Minimum viable skill
 
@@ -136,9 +138,9 @@ The validator fails CI when any of the required fields above is missing or malfo
 | Skill type | Recommended `compatibility:` value |
 |---|---|
 | Containerized model/data | `Requires docker + nvidia-container-toolkit + NGC API key.` |
-| `skills/platform/tao-run-on-docker` | `Requires docker + nvidia-container-toolkit.` |
-| `skills/platform/tao-run-on-brev` | `Requires the brev CLI (https://github.com/brevdev/brev-cli) and an active brev login.` |
-| `skills/applications/tao-run-automl` | `Requires Python 3.10+ and the nvidia-tao-automl package (pip install nvidia-tao-automl).` |
+| `skills/tao-run-on-docker` | `Requires docker + nvidia-container-toolkit.` |
+| `skills/tao-run-on-brev` | `Requires the brev CLI (https://github.com/brevdev/brev-cli) and an active brev login.` |
+| `skills/tao-run-automl` | `Requires Python 3.10+ and the nvidia-tao-automl package (pip install nvidia-tao-automl).` |
 | Local Python script (no container) | `Requires Python 3.8+ and Pillow.` (or whatever) |
 | Agent-prompt-driven | `Standalone — no external runtime requirements.` |
 
@@ -310,7 +312,7 @@ the image field.
 
 The bank runs SDK-free: model/data skills need only docker, and platform skills
 drive execution over a native CLI (`docker`/`kubectl`/`ssh`/`brev`) via the
-four-verb contract. The **one** exception is `skills/applications/tao-run-automl`,
+four-verb contract. The **one** exception is `skills/tao-run-automl`,
 which needs the `nvidia-tao-automl` wheel (and its transitive `nvidia-tao-sdk`)
 to run the hyperparameter search. Such a skill needs a **preflight** block at the
 top of `SKILL.md`:
@@ -421,14 +423,14 @@ When to add:
 > | File | Required? | What it drives |
 > |---|---|---|
 > | `evals/evals.json` (this section) | **Required for signing** | Tier-3 AGENT_EVAL — no-execution routing/plan check. |
-> | `eval.config` (at the skill root) | **Optional, opt-in only** | TAO skill-execution-eval — live `docker run`, real datasets, real metrics. Onboard this only if you want live-execution coverage. Examples: [`skills/models/tao-train-visual-changenet/eval.config`](../skills/models/tao-train-visual-changenet/eval.config), [`skills/applications/tao-run-deft-aoi/eval.config`](../skills/applications/tao-run-deft-aoi/eval.config). |
+> | `eval.config` (at the skill root) | **Optional, opt-in only** | TAO skill-execution-eval — live `docker run`, real datasets, real metrics. Onboard this only if you want live-execution coverage. Examples: [`skills/tao-train-visual-changenet/eval.config`](../skills/tao-train-visual-changenet/eval.config), [`skills/tao-run-deft-aoi/eval.config`](../skills/tao-run-deft-aoi/eval.config). |
 >
 > Adding `eval.config` does not waive the `evals/evals.json` requirement.
 
 The signing pipeline runs a Tier-3 agent-eval (AGENT_EVAL) against every skill. Presence of `evals/evals.json` at the skill root is what triggers that stage — skills shipped without it cannot be signed.
 
 ```
-skills/<layer>/<skill-name>/
+skills/<skill-name>/
 ├── SKILL.md
 └── evals/
     └── evals.json
@@ -455,7 +457,7 @@ Phrase the `question` as a **no-execution routing/plan check** — the eval sand
 ]
 ```
 
-In-tree reference: [`skills/data/tao-mine-aoi-images/evals/evals.json`](../skills/data/tao-mine-aoi-images/evals/evals.json).
+In-tree reference: [`skills/tao-mine-aoi-images/evals/evals.json`](../skills/tao-mine-aoi-images/evals/evals.json).
 
 See [`skill-requirements.md`](skill-requirements.md) for the full signing-pipeline rule set (frontmatter strictness, size cap, security scanner, etc.) — those checks gate release independent of CI.
 
@@ -464,23 +466,23 @@ See [`skill-requirements.md`](skill-requirements.md) for the full signing-pipeli
 Copy a starting point from `templates/skill-skeleton/`:
 
 ```bash
-cp -r templates/skill-skeleton/minimal skills/models/<your-skill>      # bare SKILL.md only
-cp -r templates/skill-skeleton/model   skills/models/<your-skill>      # full DAFT-style scaffolding
-cp -r templates/skill-skeleton/data    skills/data/<your-skill>
-cp -r templates/skill-skeleton/platform skills/platform/<your-skill>
-cp -r templates/skill-skeleton/workflow skills/applications/<your-skill>
+cp -r templates/skill-skeleton/minimal skills/<your-skill>      # bare SKILL.md only
+cp -r templates/skill-skeleton/model   skills/<your-skill>      # full DAFT-style scaffolding
+cp -r templates/skill-skeleton/data    skills/<your-skill>
+cp -r templates/skill-skeleton/platform skills/<your-skill>
+cp -r templates/skill-skeleton/workflow skills/<your-skill>
 ```
 
-Rename the directory to your skill's kebab-case name. Fill in the placeholders.
+Rename the directory to your skill's kebab-case name. Fill in the placeholders. Whichever skeleton you copy, the skill goes directly under `skills/`.
 
 ## 7. Add to the plugin manifests
 
-The bank ships as one plugin, `nvidia-tao-toolkit`. Skills sit one level below a layer
-directory (`skills/<layer>/<skill>/`), and Claude Code and Cursor only scan
-`skills/` one level deep, so each new skill is listed explicitly in two files:
+The bank ships as one plugin, `nvidia-tao-toolkit`. Every skill sits directly
+under `skills/` (`skills/<skill>/`). Two manifests list every skill by its
+path, so each new skill is listed explicitly in two files:
 
 1. [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json): add the path to **both** the `nvidia-tao-toolkit` entry and its `tao-skills` alias (kept for existing installs).
-2. [`.cursor-plugin/plugin.json`](../.cursor-plugin/plugin.json): add the path to `skills`.
+2. [`.cursor-plugin/plugin.json`](../.cursor-plugin/plugin.json): add the path to `skills`, and keep that list sorted by name.
 
 ```json
 {
@@ -489,7 +491,7 @@ directory (`skills/<layer>/<skill>/`), and Claude Code and Cursor only scan
     {
       "name": "nvidia-tao-toolkit",
       "skills": [
-        "./skills/models/my-new-network",
+        "./skills/my-new-network",
         ...
       ]
     }
@@ -497,15 +499,20 @@ directory (`skills/<layer>/<skill>/`), and Claude Code and Cursor only scan
 }
 ```
 
-Codex needs no edit: `.codex-plugin/plugin.json` points at `./skills/` and Codex
-recurses from there. Do not add a `skills` key to `.claude-plugin/plugin.json`;
-see [Plugin manifests](maintenance.md#plugin-manifests) for why.
-`scripts/tests/test_release_install_contract.py` fails if a skill on disk is
-missing from any of the lists.
+The layer of the skill goes into a third file,
+[`catalog/skill-layers.json`](../catalog/skill-layers.json), as section 0 describes.
+
+Codex needs no edit: it finds every `skills/<skill>/` folder itself. Do not add
+a `skills` key to `.claude-plugin/plugin.json`, and do not put a skill below a
+subfolder of `skills/`; see [Plugin manifests](maintenance.md#plugin-manifests)
+for why. `scripts/tests/test_release_install_contract.py` fails if a skill on
+disk is missing from either manifest list, and `scripts/validate-skills.sh`
+fails if a skill folder is not listed exactly once in
+`catalog/skill-layers.json`.
 
 Users install with `/plugin install nvidia-tao-toolkit@tao-skill-bank`. The plugin name (`nvidia-tao-toolkit`) is what they type; the marketplace name (`tao-skill-bank`) is the source.
 
-Do not also add the skill under `skills/core/`. That directory is only for helper/router skills — capability answers, launch intake, artifact handling — that ship to every runtime alongside the layer skills. Mirroring model, data, platform, or application skills under both places gives agents duplicate trigger surfaces and increases the chance of stale or hallucinated routing.
+Do not also list the skill under the `core` layer, and do not keep a second copy of it under another folder name. The `core` layer is only for helper/router skills — capability answers, launch intake, artifact handling — that ship to every runtime alongside the layer skills. A skill has one folder and one layer: a mirrored model, data, platform, or application skill gives agents duplicate trigger surfaces and increases the chance of stale or hallucinated routing.
 
 ## 8. Validate
 
@@ -516,7 +523,8 @@ Do not also add the skill under `skills/core/`. That directory is only for helpe
 Errors (fail CI — at parity with the signing pipeline; see [`skill-requirements.md`](skill-requirements.md)):
 
 - `marketplace.json` skill paths must resolve.
-- `skills/core/` must not contain symlink mirrors of canonical skills.
+- `catalog/skill-layers.json` must list every skill folder exactly once, under one of the five layers.
+- `skills/` must not contain symlink mirrors of skills.
 - `SKILL.md` frontmatter:
   - `name` present and equal to the directory name (kebab-case).
   - `description` present and contains no `<` / XML-like tokens.
@@ -527,7 +535,7 @@ Errors (fail CI — at parity with the signing pipeline; see [`skill-requirement
   - `tags` present and non-empty.
 - `SKILL.md` body must have runnable info (Quick Start, docker run, scripts/, hooks/, or `references/skill_info.yaml`).
 - `evals/evals.json` must exist at the skill root, parse as a non-empty JSON array, and each entry must have `id`, `question`, `expected_skill`, `ground_truth`, and a non-empty `expected_behavior` list.
-- No `tao_sdk` symbol leaks anywhere under `skills/` except `skills/applications/tao-run-automl/` (the one skill keeping the `nvidia-tao-automl` wheel + its transitive SDK). Scanned across `SKILL.md` and `references/*.md`.
+- No `tao_sdk` symbol leaks anywhere under `skills/` except `skills/tao-run-automl/` (the one skill keeping the `nvidia-tao-automl` wheel + its transitive SDK). Scanned across `SKILL.md` and `references/*.md`.
 - Hook paths in frontmatter must resolve.
 - Any `skill_info.yaml` or `model_info.yaml` parses, including `deploy/skill_info.yaml`.
 - Container image keys resolve through `versions.yaml` (top-level and action-level).
@@ -548,7 +556,7 @@ Start a session, ask the agent to exercise the skill. Verify the agent reads it,
 
 ## Checklist
 
-- [ ] Skill directory is kebab-case at the right layer.
+- [ ] Skill directory is kebab-case, sits directly under `skills/`, and is listed under the right layer in `catalog/skill-layers.json`.
 - [ ] Frontmatter has `name`, `description` with trigger phrases, `license: Apache-2.0 AND CC-BY-4.0`.
 - [ ] Optional: `compatibility`, `metadata.author`, `metadata.version`, `allowed-tools` populated.
 - [ ] Body has Quick Start (or scripts/, hooks/, references/skill_info.yaml) — agent-runnable.
@@ -558,9 +566,9 @@ Start a session, ask the agent to exercise the skill. Verify the agent reads it,
 - [ ] Every release-managed image/wheel pin carries a `# versions-key:` marker (or a stamped variable for multi-line commands); one-off images are annotated `# unpinned: <reason>`.
 - [ ] SKILL.md carries the standalone breadcrumb under its title (run `tao-setup` first when the session was not plugin-initialized) — copy it from any existing skill or the skeleton.
 - [ ] `scripts/stamp_versions.py --check` reports no errors and no new stray-pin warnings from your skill.
-- [ ] No SDK symbols (`tao_sdk`, `sdk.create_job`, `build_entrypoint`, etc.) anywhere under `skills/` except `skills/applications/tao-run-automl/`.
+- [ ] No SDK symbols (`tao_sdk`, `sdk.create_job`, `build_entrypoint`, etc.) anywhere under `skills/` except `skills/tao-run-automl/`.
 - [ ] Added to the marketplace manifest under the right plugin(s), when the packaging surface requires it.
-- [ ] No mirrored copy or symlink added under `skills/core/`.
+- [ ] No mirrored copy or symlink of the skill added under `skills/`, and no second layer entry for it.
 - [ ] `scripts/validate-skills.sh` passes (no errors; warnings are informational).
 - [ ] Tested locally with the applicable plugin/runtime harness.
 
@@ -574,7 +582,7 @@ Start a session, ask the agent to exercise the skill. Verify the agent reads it,
 
 **Duplicating docker boilerplate.** If your skill explains `--gpus`, NGC login, or nvidia-container-toolkit, delete it and link to `nvidia-tao-toolkit:tao-run-on-docker`.
 
-**Mirroring skills under `skills/core/`.** Keep one canonical skill location under `skills/models/`, `skills/data/`, `skills/platform/`, or `skills/applications/`. The `skills/core/` directory holds helper/router skills, not a flat copy of the bank.
+**Mirroring skills.** Keep one canonical location, `skills/<skill>/`, and one layer in `catalog/skill-layers.json` for each skill. The `core` layer holds helper/router skills, not a second copy of the bank.
 
 **Over-long SKILL.md.** Keep it under ~500 lines. Move long reference material to `references/` and link.
 

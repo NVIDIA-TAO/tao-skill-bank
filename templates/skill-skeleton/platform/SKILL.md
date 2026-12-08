@@ -1,4 +1,8 @@
 ---
+# New skill: copy this folder to skills/<skill-name>/ (skills are flat, there is
+# no layer folder) and add <skill-name> to the "platform" list in
+# catalog/skill-layers.json, which records the layer of every skill. See
+# docs/authoring.md for the other steps. Delete this comment when done.
 name: REPLACE-WITH-PLATFORM-NAME
 description: >-
   Where and how GPU jobs run on this platform. One-to-three-sentence summary.

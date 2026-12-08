@@ -1,4 +1,8 @@
 ---
+# New skill: copy this folder to skills/<skill-name>/ (skills are flat, there is
+# no layer folder) and add <skill-name> to the "applications" list in
+# catalog/skill-layers.json, which records the layer of every skill. See
+# docs/authoring.md for the other steps. Delete this comment when done.
 name: REPLACE-WITH-WORKFLOW-NAME
 description: >-
   Top-level workflow orchestrator for <use case>. Runs an end-to-end pipeline
