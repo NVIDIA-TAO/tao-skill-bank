@@ -11,6 +11,7 @@ its own tests in test_plugin_eval_suite.py.
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -51,8 +52,11 @@ def test_package_equals_the_repository(real_plan):
 
 
 def test_only_verification_files_have_no_source_in_the_repository(real_plan):
+    """Also true of a folder that waits for its signature: the three files may be absent."""
     on_disk = {path.relative_to(PACKAGE).as_posix() for path in PACKAGE.rglob("*") if path.is_file()}
-    assert on_disk - set(real_plan.files) == VERIFICATION_FILES
+    assert all(builder.is_verification_file(name) for name in VERIFICATION_FILES)
+    assert all(builder.is_verification_file(path) for path in on_disk - set(real_plan.files))
+    assert not any(builder.is_verification_file(path) for path in real_plan.files)
 
 
 def test_every_skill_is_packaged_and_sits_directly_under_skills(real_plan):
@@ -85,7 +89,8 @@ def test_layer_lookup_answers_from_the_flat_repository_and_from_the_package():
     for bank in (REPO_ROOT, PACKAGE):
         names = [path.name for layer in skill_layers.LAYERS
                  for path in skill_layers.layer_skill_dirs(bank, layer)]
-        assert sorted(names) == sorted(path.name for path in (bank / "skills").iterdir())
+        assert sorted(names) == sorted(
+            path.name for path in (bank / "skills").iterdir() if path.is_dir())
         model = skill_layers.layer_skill_dirs(bank, "models")[0].name
         assert skill_layers.skill_dir(bank, "models", model) == bank / "skills" / model
         assert not skill_layers.skill_dir(bank, "applications", model).exists()
@@ -147,7 +152,8 @@ def _manifest(**extra) -> str:
 
 
 def _git(folder: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(folder), *args], check=True, capture_output=True)
+    env = {name: value for name, value in os.environ.items() if name not in builder.GIT_REDIRECTS}
+    subprocess.run(["git", "-C", str(folder), *args], check=True, capture_output=True, env=env)
 
 
 @pytest.fixture
@@ -187,6 +193,9 @@ def source(tmp_path):
     _git(root, "add", "--", "skills", "docs", *[
         builder.SUPPORT_FILE_SOURCES.get(entry, entry) for entry in builder.SUPPORT_FILES
     ], *builder.MARKETPLACES)
+    # Untracked, in places whose tracked files are packaged.
+    _write(root / "skills/tao-alpha/local.env", "never packaged\n")
+    _write(root / "templates/k8s/local.yaml", "never packaged\n")
     return root
 
 
@@ -209,7 +218,8 @@ def test_copy_writes_what_the_repository_holds_and_nothing_else(source):
                  "config/skillspector-baseline.yaml", "tests/test_run.py",
                  "tests/fixtures/sample.json", "scripts/test_run.py"):
         assert not (folder / "skills/tao-alpha" / gone).exists()
-    assert not (folder / "untracked.env").exists()
+    for untracked in ("untracked.env", "skills/tao-alpha/local.env", "templates/k8s/local.yaml"):
+        assert (source / untracked).exists() and not (folder / untracked).exists()
     assert builder.write(package, folder) == []          # a second copy changes nothing
 
 
@@ -376,3 +386,180 @@ def test_command_line_exit_codes(source, capsys):
     assert builder.main(arguments + ["--output", str(elsewhere), "--check"]) == 0
     (source / "plugin.json").write_text("not json\n")
     assert builder.main(arguments + ["--check"]) == 2
+
+
+# ─────────────────────────────── more of the same, case by case ───────────────────────────────
+@pytest.mark.parametrize("inside", [
+    "references/x-review-needed.md", "config/sub/x-baseline.yaml", "evals/eval.config",
+    "skill-card.md.j2", "scripts/tests.py",
+])
+def test_patterns_are_anchored_and_a_star_stays_inside_one_name(inside):
+    assert builder.left_out("tao-any", inside) is None
+
+
+def _layers(root, change):
+    path = root / builder.MEMBERSHIP_PATH
+    document = json.loads(path.read_text())
+    change(document["layers"])
+    path.write_text(json.dumps(document))
+
+
+@pytest.mark.parametrize("break_it, message", [
+    (lambda root: _layers(root, lambda layers: layers.pop("data")), "exactly these keys"),
+    (lambda root: _layers(root, lambda layers: layers.update(misc=[])), "exactly these keys"),
+    (lambda root: (root / builder.MEMBERSHIP_PATH).write_text("{"), "skill-layers.json cannot be read as JSON"),
+    (lambda root: _write(root / ".codex-plugin/plugin.json", _manifest().replace(VERSION, "1.0.0")),
+     "disagree on the version"),
+    (lambda root: _write(root / ".claude-plugin/plugin.json", _manifest().replace(VERSION, "1.0.0")),
+     "disagree on the version"),
+    (lambda root: _write(root / builder.CURSOR_MANIFEST, _manifest(skills=[f"./skills/{name}" for name in SKILLS]).replace(VERSION, "1.0.0")),
+     "disagree on the version"),
+    (lambda root: _write(root / ".claude-plugin/plugin.json", _manifest().replace(builder.PLUGIN_NAME, "other")),
+     "name is 'other'"),
+    (lambda root: _write(root / "skills/tao-gamma/notes.md", "a folder without SKILL.md\n"),
+     "skills/tao-gamma/ has no SKILL.md"),
+    (lambda root: (root / "skills/tao-alpha/link.md").symlink_to("SKILL.md"), "link.md is not a regular file"),
+    (lambda root: _write(root / "skills/tao-alpha/.DS_Store", "junk"), "name the pipeline rejects"),
+])
+def test_more_ways_a_repository_is_not_ready(source, break_it, message):
+    break_it(source)
+    _git(source, "add", "-f", "-A", "--", "skills")
+    with pytest.raises(builder.PackageError, match=message):
+        builder.plan(source)
+
+
+@pytest.mark.parametrize("constant, value, message", [
+    ("MAX_FILES", 3, "at most 3"), ("MAX_FILE_BYTES", 5, "at most 5"),
+    ("MAX_TOTAL_BYTES", 50, "bytes in all"), ("MAX_DEPTH", 2, "deeper than 2 levels"),
+])
+def test_a_package_over_a_pipeline_limit_is_refused(source, monkeypatch, constant, value, message):
+    monkeypatch.setattr(builder, constant, value)
+    with pytest.raises(builder.PackageError, match=message):
+        builder.plan(source)
+
+
+def test_an_extra_executable_bit_is_a_difference_and_a_copy_clears_it(source):
+    package, folder = builder.plan(source), _folder(source)
+    builder.write(package, folder)
+    (folder / "skills/tao-alpha/SKILL.md").chmod(0o755)
+    assert builder.check(package, folder) == ["mode differs: skills/tao-alpha/SKILL.md"]
+    assert builder.write(package, folder) == ["mode set: skills/tao-alpha/SKILL.md"]
+    assert builder.check(package, folder) == []
+
+
+def test_everything_verification_writes_is_ignored_and_a_forced_copy_removes_only_the_signature(source):
+    package, folder = builder.plan(source), _folder(source)
+    builder.write(package, folder)
+    kept = ["BENCHMARK.md", "plugin-card.json", "plugin-card.md", "skill-card.md", "eval-result.json",
+            "tao-review-needed.md", ".eval-results/run-1/eval-result.json"]
+    for name in kept + ["plugin.oms.sig"]:
+        _write(folder / name, "written by verification\n")
+    assert builder.check(package, folder) == []
+    (source / "versions.yaml").write_text("changed: true\n")
+    package = builder.plan(source)
+    assert builder.write(package, folder, force=True) == ["removed: plugin.oms.sig", "copied: versions.yaml"]
+    assert [name for name in kept + ["plugin.oms.sig"] if (folder / name).exists()] == kept
+
+
+def test_a_file_nobody_writes_costs_the_signature_as_well(source):
+    package, folder = builder.plan(source), _folder(source)
+    builder.write(package, folder)
+    (folder / "plugin.oms.sig").write_text("signature\n")
+    (folder / "notes.txt").write_text("unknown\n")
+    with pytest.raises(builder.PackageError, match="notes.txt"):
+        builder.write(package, folder)
+    assert builder.write(package, folder, force=True) == ["removed: notes.txt", "removed: plugin.oms.sig"]
+
+
+def test_junk_is_recognised_by_any_part_of_its_path(source):
+    package, folder = builder.plan(source), _folder(source)
+    builder.write(package, folder)
+    junk = ["__MACOSX/skills/tao-alpha/._SKILL.md", "scripts/stale.pyc"]
+    for name in junk:
+        _write(folder / name, "junk\n")
+    assert builder.check(package, folder) == [f"junk: {name}" for name in junk]
+    assert builder.write(package, folder) == [f"removed: {name}" for name in junk]
+    assert not (folder / "__MACOSX").exists()
+
+
+def test_links_in_the_folder_are_differences_and_a_forced_copy_does_not_follow_them(source, tmp_path):
+    package, folder = builder.plan(source), _folder(source)
+    builder.write(package, folder)
+    outside = tmp_path / "outside"
+    _write(outside / "keep.txt", "outside\n")
+    (folder / "linked").symlink_to(outside, target_is_directory=True)
+    target = folder / "skills/tao-alpha/SKILL.md"
+    target.unlink()
+    target.symlink_to(outside / "keep.txt")
+    assert builder.check(package, folder) == [
+        "not a regular file: skills/tao-alpha/SKILL.md", "not in the repository: linked"]
+    builder.write(package, folder, force=True)
+    assert builder.check(package, folder) == []
+    assert (outside / "keep.txt").read_text() == "outside\n" and not target.is_symlink()
+
+
+def test_check_reads_a_folder_that_is_a_work_tree_without_its_git_folder(source):
+    package, folder = builder.plan(source), _folder(source)
+    builder.write(package, folder)
+    _git(folder, "init", "-q")
+    assert builder.check(package, folder) == []
+
+
+def test_copy_refuses_a_foreign_folder_even_when_forced(source, tmp_path):
+    package = builder.plan(source)
+    layers = (source / builder.MEMBERSHIP_PATH).read_text()
+    for name, manifest in (("plain", None), ("another-plugin", json.dumps({"name": "another-plugin"})),
+                           ("broken", "not json"), ("no-layers", _manifest())):
+        other = tmp_path / name
+        _write(other / "data.txt", "someone else's folder\n")
+        if manifest is not None:
+            _write(other / "plugin.json", manifest)
+        if name != "no-layers":
+            _write(other / builder.MEMBERSHIP_PATH, layers)
+        with pytest.raises(builder.PackageError, match="not empty"):
+            builder.write(package, other, force=True)
+        assert (other / "data.txt").exists()
+
+
+def test_the_summary_says_what_the_package_holds_and_removals_are_listed(source, tmp_path, capsys):
+    out = tmp_path / "elsewhere"
+    arguments = ["--source", str(source), "--output", str(out)]
+    assert builder.main(arguments) == 0
+    assert (out / "plugin.json").is_file() and not _folder(source).exists()
+    text = capsys.readouterr().out
+    assert "2 skills with 6 files" in text and "left out of the skills: 4 x **/tests/**" in text
+    assert builder.main(arguments + ["--check"]) == 0
+    text = capsys.readouterr().out
+    assert f"{out} is up to date." in text and "2 skills with 6 files" in text
+    (out / "notes.txt").write_text("unknown\n")
+    assert builder.main(arguments + ["--force"]) == 0
+    assert "removed: notes.txt" in capsys.readouterr().out
+
+
+def test_a_folder_that_cannot_be_read_ends_a_check_with_exit_code_2(source, capsys, monkeypatch):
+    assert builder.main(["--source", str(source)]) == 0
+
+    def unreadable(_folder):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(builder, "read_folder", unreadable)
+    assert builder.main(["--source", str(source), "--check"]) == 2
+    assert "cannot be read" in capsys.readouterr().err
+
+
+def test_the_packages_own_folder_is_repaired_when_a_manifest_went_missing(source):
+    package, folder = builder.plan(source), _folder(source)
+    builder.write(package, folder)
+    (folder / "plugin.json").unlink()
+    (folder / builder.MEMBERSHIP_PATH).unlink()
+    assert builder.check(package, folder) == [
+        f"missing: {builder.MEMBERSHIP_PATH}", "missing: plugin.json"]
+    builder.write(package, folder)
+    assert builder.check(package, folder) == []
+
+
+def test_a_first_copy_goes_into_a_folder_that_holds_only_junk(source, tmp_path):
+    package, out = builder.plan(source), tmp_path / "new"
+    _write(out / ".DS_Store", "junk\n")
+    builder.write(package, out)
+    assert builder.check(package, out) == [] and not (out / ".DS_Store").exists()

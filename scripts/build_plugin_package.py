@@ -211,9 +211,16 @@ class Found:
 
 
 # ─────────────────────────────── the repository ───────────────────────────────
+# Variables with which git points a command at another repository or index, as
+# it does for hooks; with them set, "git -C <source>" would read that one instead.
+GIT_REDIRECTS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
+
+
 def _git(source: Path, *args: str) -> bytes:
+    env = {name: value for name, value in os.environ.items() if name not in GIT_REDIRECTS}
     try:
-        result = subprocess.run(["git", "-C", str(source), *args], capture_output=True, check=False)
+        result = subprocess.run(["git", "-C", str(source), *args], capture_output=True,
+                                check=False, env=env)
     except FileNotFoundError as exc:
         raise PackageError("git is required: only tracked files are packaged") from exc
     if result.returncode != 0:
@@ -321,13 +328,15 @@ def manifest_problems(source: Path, skills: list[str]) -> list[str]:
         if PLUGIN_NAME not in [entry.get("name") for entry in entries]:
             problems.append(f"{path}: no plugin named {PLUGIN_NAME!r}")
         for entry in entries:
-            if "skills" in entry and sorted(entry["skills"]) != paths:
+            listed = entry.get("skills")
+            if "skills" in entry and (not isinstance(listed, list)
+                                      or sorted(map(str, listed)) != paths):
                 problems.append(f"{path}: plugin {entry.get('name')!r} must list every skill "
                                 f"folder exactly once")
     for path, version in versions.items():
         if not isinstance(version, str) or not version:
             problems.append(f"{path}: no version")
-    if len(set(versions.values())) > 1:
+    if len({version for version in versions.values() if isinstance(version, str)}) > 1:
         problems.append("the manifests disagree on the version: "
                         + ", ".join(f"{path} {version}" for path, version in versions.items()))
     return problems
@@ -494,7 +503,9 @@ def _guard_folder(package: Plan, folder: Path) -> None:
         raise PackageError(f"{folder} is the source checkout or contains it")
     if (folder / ".git").exists():
         raise PackageError(f"{folder} is the root of a git work tree")
-    if folder.is_dir() and any(folder.iterdir()):
+    if folder == package.source / DEFAULT_OUTPUT:
+        return  # the package's own place in the checkout, also when a manifest went missing
+    if folder.is_dir() and any(not is_junk(path.name) for path in folder.iterdir()):
         try:
             name = json.loads((folder / "plugin.json").read_text(encoding="utf-8")).get("name")
         except (OSError, ValueError, AttributeError):
