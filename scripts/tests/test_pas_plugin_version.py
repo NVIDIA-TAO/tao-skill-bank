@@ -54,7 +54,7 @@ def test_pas_change_requires_a_strictly_newer_synchronized_plugin_version(tmp_pa
     _run(tmp_path, "git", "config", "user.email", "pas-test@nvidia.com")
     _run(tmp_path, "git", "config", "user.name", "PAS Test")
     _write_manifests(tmp_path, "0.1.13")
-    skill = tmp_path / "skills/applications/tao-run-deft-pas/SKILL.md"
+    skill = tmp_path / "skills/tao-run-deft-pas/SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("version one\n", encoding="utf-8")
     _run(tmp_path, "git", "add", ".")
@@ -76,7 +76,7 @@ def test_pas_change_rejects_manifest_version_drift(tmp_path):
     _run(tmp_path, "git", "config", "user.email", "pas-test@nvidia.com")
     _run(tmp_path, "git", "config", "user.name", "PAS Test")
     _write_manifests(tmp_path, "0.1.13")
-    skill = tmp_path / "skills/applications/tao-run-deft-pas/SKILL.md"
+    skill = tmp_path / "skills/tao-run-deft-pas/SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("version one\n", encoding="utf-8")
     _run(tmp_path, "git", "add", ".")

@@ -16,7 +16,7 @@ import pytest
 
 
 REPO = Path(__file__).resolve().parents[2]
-PAS_SCRIPTS = REPO / "skills/applications/tao-run-deft-pas/scripts"
+PAS_SCRIPTS = REPO / "skills/tao-run-deft-pas/scripts"
 sys.path.insert(0, str(PAS_SCRIPTS))
 import run_deft_docker_action as consumer  # noqa: E402
 import run_pas_runtime_probe as runtime_probe  # noqa: E402
@@ -26,7 +26,7 @@ import run_pas_runtime_probe as runtime_probe  # noqa: E402
 def test_documented_docker_verbs_use_workspace_interpreter(verb):
     reference = (
         REPO
-        / "skills/applications/tao-run-deft-pas/references/platform-execution.md"
+        / "skills/tao-run-deft-pas/references/platform-execution.md"
     ).read_text(encoding="utf-8")
     expected = (
         '"$SKILL_ROOT/scripts/deft_python.sh" --workspace "$WORKSPACE" \\\n'

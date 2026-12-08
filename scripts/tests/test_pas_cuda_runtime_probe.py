@@ -16,9 +16,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 PROBE_PATH = (
     REPO
-    / "skills"
-    / "applications"
-    / "tao-run-deft-pas"
+    / "skills" / "tao-run-deft-pas"
     / "scripts"
     / "check_pas_cuda_runtime.py"
 )

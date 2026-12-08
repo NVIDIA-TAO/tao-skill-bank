@@ -3,7 +3,7 @@
 
 """Drift guard for the DINOv3 skill schemas.
 
-The committed ``skills/models/tao-train-dinov3/schemas/*.schema.json`` files are
+The committed ``skills/tao-train-dinov3/schemas/*.schema.json`` files are
 generated from the TAO Core dataclass config (``nvidia_tao_core.config.dinov3``)
 by ``scripts/generate_dataclass_schemas.py``. Guarded invariants:
 
@@ -26,7 +26,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
-MODEL_DIR = REPO_ROOT / "skills" / "models" / "tao-train-dinov3"
+MODEL_DIR = REPO_ROOT / "skills" / "tao-train-dinov3"
 ACTIONS = ("convert", "export", "inference", "train")
 
 # Must match SUPPORTED_BACKBONES in nvidia_tao_core.config.dinov3.default_config
@@ -130,7 +130,7 @@ def test_regenerated_contracts_match_committed(tao_core_dinov3_config, tmp_path)
     finally:
         sys.path.remove(str(SCRIPTS_DIR))
 
-    scratch_model_dir = tmp_path / "skills" / "models" / "tao-train-dinov3"
+    scratch_model_dir = tmp_path / "skills" / "tao-train-dinov3"
     scratch_model_dir.mkdir(parents=True)
     (scratch_model_dir / "config.json").write_text(
         json.dumps(

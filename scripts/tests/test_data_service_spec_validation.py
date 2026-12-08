@@ -23,23 +23,23 @@ def _load(name: str, relative: str):
 
 NEAREST = _load(
     "strict_nearest",
-    "skills/data/tao-mine-nearest-neighbors/scripts/prepare_nearest_neighbors_spec.py",
+    "skills/tao-mine-nearest-neighbors/scripts/prepare_nearest_neighbors_spec.py",
 )
 IMAGE = _load(
     "strict_image",
-    "skills/data/tao-generate-image-embeddings/scripts/verify_image_embeddings_spec.py",
+    "skills/tao-generate-image-embeddings/scripts/verify_image_embeddings_spec.py",
 )
 GAPS = _load(
     "strict_gaps",
-    "skills/data/tao-analyze-gaps-od-map/scripts/verify_object_detection_spec.py",
+    "skills/tao-analyze-gaps-od-map/scripts/verify_object_detection_spec.py",
 )
 KPI = _load(
     "strict_kpi",
-    "skills/data/tao-analyze-detection-kpi/scripts/verify_kpi_analyze_spec.py",
+    "skills/tao-analyze-detection-kpi/scripts/verify_kpi_analyze_spec.py",
 )
 UNIQUE = _load(
     "strict_unique",
-    "skills/data/tao-mine-od-images/scripts/verify_unique_neighbor_matching_spec.py",
+    "skills/tao-mine-od-images/scripts/verify_unique_neighbor_matching_spec.py",
 )
 
 

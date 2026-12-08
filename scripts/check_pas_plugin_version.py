@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 
-PAS_PREFIX = "skills/applications/tao-run-deft-pas/"
+PAS_PREFIX = "skills/tao-run-deft-pas/"
 MANIFESTS = (
     ".claude-plugin/marketplace.json",
     ".claude-plugin/plugin.json",

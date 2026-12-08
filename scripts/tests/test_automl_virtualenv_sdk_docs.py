@@ -7,7 +7,7 @@ Three skills forward-referenced each other and the loop never closed, so
 users constructed the SDK without ``work_dir=`` and every trial's checkpoints
 landed in ``$HOME`` (~1.4 GB per Kumo-Forecast trial).
 
-The full construction can only live under ``skills/applications/tao-run-automl/``
+The full construction can only live under ``skills/tao-run-automl/``
 because validate-skills.sh check 4 bans the literal ``tao_sdk`` everywhere else;
 the model skills must therefore *link* rather than inline it. These tests pin
 both halves, including that trap.
@@ -24,13 +24,13 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-AUTOML = REPO / "skills" / "applications" / "tao-run-automl"
+AUTOML = REPO / "skills" / "tao-run-automl"
 SKILL_MD = AUTOML / "SKILL.md"
 RUNNER_CFG = AUTOML / "references" / "automl-runner-configuration.md"
 PREFLIGHT = AUTOML / "references" / "automl-preflight-concepts.md"
 
 MODEL_REFS = [
-    REPO / "skills" / "models" / s / "references" / "automl.md"
+    REPO / "skills" / s / "references" / "automl.md"
     for s in (
         "tao-finetune-kumo-forecast",
         "tao-finetune-kumo-anomaly",

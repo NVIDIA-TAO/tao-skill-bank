@@ -19,7 +19,7 @@ import pytest
 
 
 REPO = Path(__file__).resolve().parents[2]
-PAS_SCRIPTS = REPO / "skills" / "applications" / "tao-run-deft-pas" / "scripts"
+PAS_SCRIPTS = REPO / "skills" / "tao-run-deft-pas" / "scripts"
 sys.path.insert(0, str(PAS_SCRIPTS))
 import run_deft_action as action  # noqa: E402
 import run_deft_cli as virtualenv_cli  # noqa: E402
@@ -1755,9 +1755,7 @@ def test_virtualenv_four_verb_submit_status_logs_executes_pas_action(tmp_path):
     runtime_dir = Path(request["platform_runtime_dir"])
     runner = (
         REPO
-        / "skills"
-        / "platform"
-        / "tao-run-on-virtualenv"
+        / "skills" / "tao-run-on-virtualenv"
         / "references"
         / "virtualenv_runner.py"
     )

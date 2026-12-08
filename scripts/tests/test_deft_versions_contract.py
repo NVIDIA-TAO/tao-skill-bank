@@ -13,16 +13,16 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFT_SKILLS = {
-    REPO_ROOT / "skills/applications/tao-run-deft-aoi": (
+    REPO_ROOT / "skills/tao-run-deft-aoi": (
         "images.tao_toolkit.pyt",
         "images.tao_toolkit.data_services",
         "images.metropolis_sdg.paidf_anomalygen",
     ),
-    REPO_ROOT / "skills/applications/tao-run-deft-aoi-cosmos3": (
+    REPO_ROOT / "skills/tao-run-deft-aoi-cosmos3": (
         "images.tao_toolkit.data_services",
         "images.metropolis_sdg.paidf_anomalygen",
     ),
-    REPO_ROOT / "skills/applications/tao-run-deft-pas": (
+    REPO_ROOT / "skills/tao-run-deft-pas": (
         "images.tao_toolkit.deft_pas_pyt",
         "images.tao_toolkit.deft_pas_data_services",
     ),
@@ -53,7 +53,7 @@ def test_preflight_resolves_images_from_versions_yaml(
 
 
 def test_cosmos3_deft_resolves_model_image_from_skill_info() -> None:
-    skill_root = REPO_ROOT / "skills/applications/tao-run-deft-aoi-cosmos3"
+    skill_root = REPO_ROOT / "skills/tao-run-deft-aoi-cosmos3"
     text = (skill_root / "references/preflight.md").read_text(encoding="utf-8")
 
     assert "scripts/resolve_tao_image.py" in text

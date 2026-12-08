@@ -17,7 +17,7 @@ const entry = process.env.PI_TEST_RUNTIME
 		"node_modules/@earendil-works/pi-coding-agent/dist/index.js")).href
 	: import.meta.resolve("@earendil-works/pi-coding-agent");
 const source = fs.readFileSync(path.join(repo,
-	"skills/core/tao-token-efficient-execution/adapters/pi/guard.ts"), "utf8");
+	"skills/tao-token-efficient-execution/adapters/pi/guard.ts"), "utf8");
 const compiled = stripTypeScriptTypes(source).replaceAll(
 	'"@earendil-works/pi-coding-agent"', JSON.stringify(entry));
 const { default: register, toolEnvironment, supportsSafeBash } = await import(
@@ -104,9 +104,9 @@ test("bash protects credential files reached through symlinks in the run dir", a
 });
 
 test("shipped card commands are not mistaken for credential access", async () => {
-	const apps = path.join(repo, "skills/applications");
+	const skills = path.join(repo, "skills");
 	for (const pack of ["tao-run-automl", "tao-run-deft-aoi"]) {
-		const cards = path.join(apps, pack, "cards");
+		const cards = path.join(skills, pack, "cards");
 		for (const file of fs.readdirSync(cards).filter((f) => /^\d\d-.*\.md$/.test(f))) {
 			const text = fs.readFileSync(path.join(cards, file), "utf8");
 			for (const [, block] of text.matchAll(/```bash\n([\s\S]*?)```/g)) {

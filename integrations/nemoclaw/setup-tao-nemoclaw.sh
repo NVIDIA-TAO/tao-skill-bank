@@ -288,7 +288,9 @@ fi
 
 # ── 3. Install the TAO skills into the sandbox ────────────────────────────────
 docker cp "$BANK" "$CID":/sandbox/    # -> /sandbox/tao-skill-bank (agent reads skills)
-# OpenClaw discovers skills one level below its skills dir; the bank nests them.
+# OpenClaw discovers skills one level below its skills dir, so link each bank
+# skill folder there by name. The bank keeps them at skills/<skill>/; the find
+# also covers an older SKILL_REF that kept them at skills/<layer>/<skill>/.
 nemoclaw "$SB" exec -- bash -c 'cd /sandbox/tao-skill-bank && find skills -name SKILL.md | while read -r f; do d=$(dirname "$f"); ln -sfn "/sandbox/tao-skill-bank/$d" "/sandbox/.openclaw/skills/$(basename "$d")"; done'
 log "skills installed (workspace: $BANK ; sandbox: /sandbox/tao-skill-bank)"
 

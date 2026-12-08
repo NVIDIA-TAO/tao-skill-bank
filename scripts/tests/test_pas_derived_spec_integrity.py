@@ -12,9 +12,7 @@ import yaml
 
 PAS_SCRIPTS = (
     Path(__file__).resolve().parents[2]
-    / "skills"
-    / "applications"
-    / "tao-run-deft-pas"
+    / "skills" / "tao-run-deft-pas"
     / "scripts"
 )
 sys.path.insert(0, str(PAS_SCRIPTS))

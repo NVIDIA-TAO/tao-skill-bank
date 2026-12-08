@@ -17,9 +17,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PAS_SCRIPTS = (
     REPO_ROOT
-    / "skills"
-    / "applications"
-    / "tao-run-deft-pas"
+    / "skills" / "tao-run-deft-pas"
     / "scripts"
 )
 sys.path.insert(0, str(PAS_SCRIPTS))
@@ -50,7 +48,7 @@ def test_pas_workflow_and_package_names_are_canonical():
         encoding="utf-8"
     )
     assert PasDeftConfig.__name__ == "PasDeftConfig"
-    assert "./skills/applications/tao-run-deft-pas" in marketplace
+    assert "./skills/tao-run-deft-pas" in marketplace
     assert "./skills/applications/tao-run-deft-iaa" not in marketplace
 
 

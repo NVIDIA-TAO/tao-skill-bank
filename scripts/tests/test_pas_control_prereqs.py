@@ -15,7 +15,7 @@ import sys
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = (
     REPO_ROOT
-    / "skills/applications/tao-run-deft-pas/scripts/check_pas_control_prereqs.py"
+    / "skills/tao-run-deft-pas/scripts/check_pas_control_prereqs.py"
 )
 SPEC = importlib.util.spec_from_file_location("check_pas_control_prereqs", SCRIPT)
 assert SPEC and SPEC.loader

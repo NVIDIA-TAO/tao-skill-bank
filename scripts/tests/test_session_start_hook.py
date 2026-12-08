@@ -5,8 +5,7 @@
 
 The hook prints one JSON object, the form that Claude Code and the Cursor CLI
 both take from a session-start hook; hooks/session_start.sh names the pages.
-test_plugin_package.py runs the hook of the generated package with the helpers
-of this module.
+The hook is the repository's own: the plugin package ships none.
 """
 
 import atexit
@@ -351,7 +350,7 @@ def test_a_readme_is_named_only_where_one_is_shipped(tmp_path):
 
 def test_card_packs_are_named_only_where_pi_is_installed(tmp_path):
     """The pack drivers stop without the Pi harness, so a session without it is told nothing."""
-    packs = sorted(path.parent.name for path in (REPO_ROOT / "skills").glob("*/*/cards"))
+    packs = sorted(path.parent.name for path in (REPO_ROOT / "skills").glob("*/cards"))
     assert packs
 
     without_pi = _context("context", env={"HOME": str(tmp_path)})
@@ -371,6 +370,16 @@ def test_card_packs_are_named_only_where_pi_is_installed(tmp_path):
         assert len(run_hook("context", **options)) < HOOK_OUTPUT_CAP
 
 
+def test_card_packs_are_looked_for_in_the_skill_folders_directly_under_skills(tmp_path):
+    """A cards/ folder counts only in a folder one level below skills/ that has a SKILL.md."""
+    hook = plugin_copy(tmp_path / "plugin", "# TAO\n", skills=(
+        "tao-one/SKILL.md", "tao-one/cards/driver.sh",
+        "not-a-skill/cards/driver.sh",
+        "tao-two/SKILL.md", "tao-two/nested/SKILL.md", "tao-two/nested/cards/driver.sh"))
+    context = _context("context", hook=hook, path=hook_path("pi"))
+    assert "card packs exist for: tao-one." in context
+
+
 def check_command(context):
     """The words of the one command in the Docker hint of a context part."""
     hint = context.split("## ⚠ Docker missing\n")[1]
@@ -383,7 +392,7 @@ def test_docker_hint_is_printed_only_without_docker_and_names_a_command_that_exi
 
     context = _context("context")
     hint = context.split("## ⚠ Docker missing")[1]
-    script = REPO_ROOT / "skills" / "platform" / SETUP_SCRIPT
+    script = REPO_ROOT / "skills" / SETUP_SCRIPT
     assert check_command(context) == ["bash", str(script), "--backend", "docker", "--check-only"]
     assert script.is_file()
     usage = script.read_text(encoding="utf-8")

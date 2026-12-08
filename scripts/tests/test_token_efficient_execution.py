@@ -12,8 +12,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-APPS = ROOT / "skills/applications"
-KIT = ROOT / "skills/core/tao-token-efficient-execution"
+SKILLS = ROOT / "skills"
+KIT = SKILLS / "tao-token-efficient-execution"
 
 
 class DriverTests(unittest.TestCase):
@@ -56,7 +56,7 @@ timeout() {
         wrapper = scripts / "deft_python.sh"
         wrapper.write_text(f"""#!/bin/bash
 case "$1" in
-  *deft_context.py) shift; exec {sys.executable} {str(APPS / "tao-run-deft-aoi/scripts/deft_context.py")!r} "$@" ;;
+  *deft_context.py) shift; exec {sys.executable} {str(SKILLS / "tao-run-deft-aoi/scripts/deft_context.py")!r} "$@" ;;
   *finalize_run.py)
     echo "finalize_run.py $*" | sed 's|[^ ]*/finalize_run.py ||' >> "$TEST_CALLS"
     [ "$TEST_FINALIZE_EXIT" = 0 ] || exit "$TEST_FINALIZE_EXIT"
@@ -81,7 +81,7 @@ exit 99
             "WS": str(self.root / "ws"),
             "RUN_HOME": str(self.run_home),
             "SKILL_ROOT": str(scripts.parent),
-            "CARDS": str(APPS / "tao-run-deft-aoi/cards"),
+            "CARDS": str(SKILLS / "tao-run-deft-aoi/cards"),
             "VENV": sys.prefix,
             "MODEL": "test/no-network",
             "DS_IMG": "fixture:data-services",
@@ -94,9 +94,9 @@ exit 99
     def run_driver(self, pack="deft"):
         self.env["TEST_PACK"] = pack
         name = "tao-run-deft-aoi" if pack == "deft" else "tao-run-automl"
-        self.env["CARDS"] = str(APPS / name / "cards")
+        self.env["CARDS"] = str(SKILLS / name / "cards")
         return subprocess.run(
-            ["bash", str(APPS / name / "cards/driver.sh")],
+            ["bash", str(SKILLS / name / "cards/driver.sh")],
             env=self.env, capture_output=True, text=True, timeout=20,
         )
 
@@ -544,6 +544,13 @@ class InstallTests(unittest.TestCase):
         smoke = [line.strip() for line in result.stdout.splitlines() if "smoke_test.sh" in line]
         self.assertEqual(len(smoke), 1, result.stdout)
         self.assertTrue(smoke[0].startswith("SMOKE_MODEL=<provider>/<model-id> bash "), smoke)
+
+    def test_install_finds_the_bank_root_and_the_shipped_packs(self):
+        # The kit sits at skills/<kit>/ and each pack at skills/<skill>/cards.
+        lines = [line.strip() for line in self.run_install().stdout.splitlines()]
+        self.assertIn(f"bank: {ROOT}", lines)
+        for pack in ("tao-run-automl", "tao-run-deft-aoi"):
+            self.assertIn(f"{pack}: {SKILLS / pack / 'cards'}", lines)
 
     def test_smoke_test_without_a_model_stops_before_writing_anything(self):
         smoke_dir = self.root / "smoke"

@@ -10,7 +10,7 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-MODEL_ROOT = REPO_ROOT / "skills" / "models" / "tao-finetune-video-clip"
+MODEL_ROOT = REPO_ROOT / "skills" / "tao-finetune-video-clip"
 
 
 def _load_yaml(path: Path):

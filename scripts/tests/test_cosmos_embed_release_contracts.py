@@ -11,7 +11,7 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-MODEL_ROOT = REPO_ROOT / "skills" / "models" / "tao-finetune-cosmos-embed"
+MODEL_ROOT = REPO_ROOT / "skills" / "tao-finetune-cosmos-embed"
 REFERENCES = MODEL_ROOT / "references"
 
 IMAGE_TAG = "7.3.0-cosmos-embed"

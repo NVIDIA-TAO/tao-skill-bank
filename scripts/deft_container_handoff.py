@@ -34,7 +34,7 @@ import uuid
 
 
 REPOS = ("tao-skill-bank", "tao-pytorch", "tao-data-services")
-SKILL = "skills/applications/tao-run-dinov3-ssl-deft"
+SKILL = "skills/tao-run-dinov3-ssl-deft"
 INPUTS = Path("/inputs")
 RESULTS = Path("/results")
 # Minimum DS preflight contract that screens sources against a held-out benchmark.

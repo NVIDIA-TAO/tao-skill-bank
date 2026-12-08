@@ -9,8 +9,8 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-MODEL_ROOT = REPO_ROOT / "skills" / "models" / "tao-train-visual-changenet"
-DEFT_ROOT = REPO_ROOT / "skills" / "applications" / "tao-run-deft-aoi"
+MODEL_ROOT = REPO_ROOT / "skills" / "tao-train-visual-changenet"
+DEFT_ROOT = REPO_ROOT / "skills" / "tao-run-deft-aoi"
 DINOV3_VARIANTS = {
     "vit_small_dinov3",
     "vit_small_plus_dinov3",

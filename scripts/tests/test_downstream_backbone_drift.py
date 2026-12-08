@@ -15,8 +15,8 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_GLOBS = [
-    "skills/models/tao-train-segformer/schemas/*.schema.json",
-    "skills/models/tao-train-visual-changenet/schemas/*.schema.json",
+    "skills/tao-train-segformer/schemas/*.schema.json",
+    "skills/tao-train-visual-changenet/schemas/*.schema.json",
 ]
 
 # DINOv3 backbones shared by both dense downstream tasks.

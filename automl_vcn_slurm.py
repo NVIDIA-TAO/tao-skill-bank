@@ -25,7 +25,7 @@ import os, sys, argparse
 from pathlib import Path
 
 SB = Path(os.environ.get("TAO_SKILL_BANK_PATH", os.environ.get("TAO_SKILL_BANK_PATH", ".")))
-SKILL_DIR = SB / "skills" / "models" / "tao-train-visual-changenet"
+SKILL_DIR = SB / "skills" / "tao-train-visual-changenet"
 WORKSPACE = Path(os.environ.get("AOI_WORKSPACE", "./workspace"))
 
 IMAGE = "nvcr.io/nvidia/tao/tao-toolkit:7.1.0-pyt"

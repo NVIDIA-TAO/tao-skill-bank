@@ -16,7 +16,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / "skills" / "applications" / "tao-run-dinov3-ssl-deft"
+SKILL = ROOT / "skills" / "tao-run-dinov3-ssl-deft"
 sys.path.insert(0, str(ROOT / "scripts"))
 resolve_tao_image = importlib.import_module("resolve_tao_image")
 

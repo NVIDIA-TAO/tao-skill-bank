@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / "skills" / "models" / "tao-finetune-cosmos-reason"
+SKILL = ROOT / "skills" / "tao-finetune-cosmos-reason"
 
 
 def _module(name: str, path: Path):

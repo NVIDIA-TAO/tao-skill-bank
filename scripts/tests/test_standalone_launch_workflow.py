@@ -6,6 +6,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -15,79 +16,163 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SETUP = ROOT / "skills/core/tao-setup/SKILL.md"
-LAUNCH = ROOT / "skills/core/tao-launch-workflow/SKILL.md"
-PREFLIGHT = ROOT / "skills/core/tao-launch-workflow/references/platform-preflight.md"
+SETUP = ROOT / "skills/tao-setup/SKILL.md"
+LAUNCH = ROOT / "skills/tao-launch-workflow/SKILL.md"
+PREFLIGHT = ROOT / "skills/tao-launch-workflow/references/platform-preflight.md"
+CLIP_SETUP = ROOT / "skills/tao-finetune-clip/references/standalone-setup.md"
+# The three documents that print the bank check, each for the skill it belongs to.
+BANK_CHECKS = [
+    pytest.param(SETUP, id="tao-setup"),
+    pytest.param(PREFLIGHT, id="tao-launch-workflow"),
+    pytest.param(CLIP_SETUP, id="tao-finetune-clip"),
+]
+# The check starts with this line and names the skill's folder with this placeholder.
+FIRST_LINE = "# TAO_SKILL_BANK_PATH not set?"
+PLACEHOLDER = "<this-skill-folder>"
 
 
 def _bank_check(path):
+    """The bank check printed in ``path``: its first line through the same-release test."""
     text = path.read_text(encoding="utf-8")
-    return re.search(r"```bash\n(export TAO_SKILL_BANK_PATH=.*?\ndone)", text, re.S).group(1)
+    block = re.search(
+        r"```bash\n(" + re.escape(FIRST_LINE) + r".*?\nfi \|\| \{[^\n]*\})\n", text, re.S
+    )
+    assert block, f"{path} prints no bank check"
+    return block.group(1)
 
 
-def _make_bank(root, snippet):
-    items = re.search(r"for item in (.*); do", snippet).group(1).split()
-    for item in items:
-        path = root / item
-        if item in {"skills/models", "skills/platform"}:
-            path.mkdir(parents=True)
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.touch()
+def _skill_dir(path):
+    """The folder of the skill that ``path`` belongs to."""
+    return ROOT / "skills" / path.relative_to(ROOT / "skills").parts[0]
 
 
-@pytest.mark.parametrize("path", [SETUP, PREFLIGHT])
-def test_standalone_check_accepts_real_checkout(path):
+def _lone_copy(path, folder):
+    """A copy of the skill installed on its own under ``folder``, outside any bank."""
+    skill = _skill_dir(path)
+    return Path(shutil.copytree(skill, folder / skill.name))
+
+
+def _required(snippet):
+    """The files the check looks for under the bank, read from its own loop."""
+    kind, names = re.search(r"for (item|helper) in (.*); do", snippet).groups()
+    prefix = "scripts/" if kind == "helper" else ""
+    return [prefix + name for name in names.split()]
+
+
+def _make_bank(root, path):
+    """A complete bank at ``root``: every file the check looks for, and the skill itself."""
+    for item in {*_required(_bank_check(path)), "versions.yaml", "catalog/skill-layers.json"}:
+        target = root / item
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.touch()
+    (root / "plugin.json").write_text('{"name": "nvidia-tao-toolkit", "version": "0.0.0"}\n')
+    _lone_copy(path, root / "skills")
+    return root
+
+
+def _run_check(path, skill_dir, bank=None, home=None):
+    """Run the check as a reader does: the skill's folder filled in, the variable set or not.
+
+    On success the output is the bank the check settled on.
+    """
+    snippet = _bank_check(path)
+    assert snippet.count(PLACEHOLDER) == 1, path
+    script = snippet.replace(PLACEHOLDER, str(skill_dir)) + '\nprintf %s "$TAO_SKILL_BANK_PATH"'
+    env = {**os.environ}
+    env.pop("TAO_SKILL_BANK_PATH", None)
+    if bank is not None:
+        env["TAO_SKILL_BANK_PATH"] = str(bank)
+    if home is not None:
+        env["HOME"] = str(home)
+    return subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("path", BANK_CHECKS)
+def test_standalone_check_accepts_real_checkout(path, tmp_path):
     """The documented prerequisite paths must exist in the shipped bank."""
+    # A skill installed on its own, with the variable naming this checkout.
+    result = _run_check(path, _lone_copy(path, tmp_path), bank=ROOT)
+    assert (result.returncode, result.stdout) == (0, str(ROOT)), result.stderr
+    # The skill inside this checkout finds it with no variable set: two levels up.
+    result = _run_check(path, _skill_dir(path))
+    assert (result.returncode, result.stdout) == (0, str(ROOT)), result.stderr
+
+
+@pytest.mark.parametrize("path", BANK_CHECKS)
+def test_standalone_check_accepts_complete_bank(path, tmp_path):
+    """Every entry point accepts a bank containing the shared helpers."""
+    bank = _make_bank(tmp_path / "bank", path)
+    # A skill installed on its own, with the variable naming the bank.
+    result = _run_check(path, _lone_copy(path, tmp_path), bank=bank)
+    assert (result.returncode, result.stdout) == (0, str(bank)), result.stderr
+    # The skill inside the bank finds it with no variable set.
+    result = _run_check(path, bank / "skills" / _skill_dir(path).name)
+    assert (result.returncode, result.stdout) == (0, str(bank.resolve())), result.stderr
+
+
+@pytest.mark.parametrize("path", BANK_CHECKS)
+def test_standalone_check_rejects_incomplete_bank(path, tmp_path):
+    """An individual skill copy cannot masquerade as the full bank."""
+    bank = _make_bank(tmp_path / "bank", path)
+    lone = _lone_copy(path, tmp_path)
+    inside = bank / "skills" / lone.name
+    listed = _required(_bank_check(path))
+    assert "scripts/tao_job_record.py" in listed
+    # Each file the check looks for is needed: without it the bank is refused.
+    for item in dict.fromkeys((*listed, "versions.yaml", "catalog/skill-layers.json")):
+        (bank / item).unlink()
+        for result in (_run_check(path, lone, bank=bank), _run_check(path, inside, bank=bank)):
+            assert result.returncode != 0 and result.stdout == "", item
+            assert re.search(r"Incomplete TAO skill bank|Missing bank helper", result.stderr), item
+            assert item not in listed or item in result.stderr, result.stderr
+        (bank / item).touch()
+    assert _run_check(path, lone, bank=bank).returncode == 0
+    # The folder of the skill is not a bank, and neither is the folder it was installed into.
+    for not_a_bank in (lone, lone.parent):
+        result = _run_check(path, lone, bank=not_a_bank)
+        assert result.returncode != 0 and result.stdout == ""
+        assert re.search(r"Incomplete TAO skill bank|Missing bank helper", result.stderr)
+
+
+@pytest.mark.parametrize("path", BANK_CHECKS)
+def test_standalone_check_rejects_missing_checkout(path, tmp_path):
+    """An unset bank path cannot silently proceed, and no folder is tried by default."""
+    home = tmp_path / "home"
+    # Complete banks where a default could look: a clone in the home folder and its package.
+    clone = _make_bank(home / "tao-skill-bank", path)
+    _make_bank(clone / "plugins" / "nvidia-tao-toolkit", path)
+    lone = _lone_copy(path, home / ".agents" / "skills")
+    result = _run_check(path, lone, home=home)
+    assert result.returncode != 0 and result.stdout == ""
+    assert "TAO_SKILL_BANK_PATH is not set" in result.stderr
+    assert "Do not guess a path" in result.stderr
+    # The same banks are accepted once the variable names one: only the default is gone.
+    assert _run_check(path, lone, bank=clone, home=home).returncode == 0
+    assert not re.search(r"\$\{?HOME\b|~/", _bank_check(path))
+
+
+@pytest.mark.parametrize("path", BANK_CHECKS)
+def test_standalone_check_rejects_bank_with_another_copy_of_the_skill(path, tmp_path):
+    """A skill installed on its own accepts only a bank whose copy of it is the same."""
+    bank = _make_bank(tmp_path / "bank", path)
+    lone = _lone_copy(path, tmp_path)
+    with (bank / "skills" / lone.name / "SKILL.md").open("a", encoding="utf-8") as other:
+        other.write("\nA line from another release.\n")
+    result = _run_check(path, lone, bank=bank)
+    assert result.returncode != 0 and result.stdout == ""
+    assert "is not the release this skill came from" in result.stderr
+
+
+@pytest.mark.parametrize("path", BANK_CHECKS)
+def test_standalone_check_stops_until_the_skill_folder_is_filled_in(path):
+    """Run as printed the check stops, also when the variable names a good bank."""
     result = subprocess.run(
         ["bash", "-c", _bank_check(path)],
         env={**os.environ, "TAO_SKILL_BANK_PATH": str(ROOT)},
         capture_output=True, text=True,
     )
-    assert result.returncode == 0, result.stderr
-
-
-@pytest.mark.parametrize("path", [SETUP, PREFLIGHT])
-def test_standalone_check_accepts_complete_bank(path, tmp_path):
-    """Both entry points accept a checkout containing the shared helpers."""
-    snippet = _bank_check(path)
-    bank = tmp_path / "tao-skill-bank"
-    _make_bank(bank, snippet)
-    env = {**os.environ, "HOME": str(tmp_path)}
-    env.pop("TAO_SKILL_BANK_PATH", None)
-
-    result = subprocess.run(["bash", "-c", snippet], env=env, capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
-
-
-@pytest.mark.parametrize("path", [SETUP, PREFLIGHT])
-def test_standalone_check_rejects_incomplete_bank(path, tmp_path):
-    """An individual skill copy cannot masquerade as the full bank."""
-    snippet = _bank_check(path)
-    bank = tmp_path / "individual-skill"
-    _make_bank(bank, snippet)
-    (bank / "scripts/tao_job_record.py").unlink()
-
-    result = subprocess.run(
-        ["bash", "-c", snippet],
-        env={**os.environ, "TAO_SKILL_BANK_PATH": str(bank)},
-        capture_output=True, text=True,
-    )
     assert result.returncode != 0
-    assert "missing scripts/tao_job_record.py" in result.stderr
-
-
-@pytest.mark.parametrize("path", [SETUP, PREFLIGHT])
-def test_standalone_check_rejects_missing_checkout(path, tmp_path):
-    """An unset bank path cannot silently proceed without a checkout."""
-    env = {**os.environ, "HOME": str(tmp_path)}
-    env.pop("TAO_SKILL_BANK_PATH", None)
-    result = subprocess.run(
-        ["bash", "-c", _bank_check(path)], env=env,
-        capture_output=True, text=True,
-    )
-    assert result.returncode != 0
-    assert "Incomplete TAO skill bank" in result.stderr
+    assert "skill_dir is not this skill's folder" in result.stderr
 
 
 def _bash_block(path, first_line):
@@ -114,7 +199,7 @@ PYYAML_INSTALL = "python3 -m pip install pyyaml"
 @pytest.mark.parametrize("importable", [True, False])
 def test_setup_check_reports_whether_python3_can_import_pyyaml(importable, tmp_path):
     """Seven shared helpers import yaml, so setup must not call a host ready without it."""
-    block = _bash_block(SETUP, "export TAO_SKILL_BANK_PATH=")
+    block = _bash_block(SETUP, FIRST_LINE)
     lines = [line for line in block.splitlines() if "python3 -c 'import yaml'" in line]
     assert len(lines) == 1, lines
     result = subprocess.run(["bash", "-c", lines[0]], env=_python3_stub(tmp_path / "bin", importable),
@@ -134,8 +219,10 @@ def test_setup_check_reports_whether_python3_can_import_pyyaml(importable, tmp_p
 @pytest.mark.parametrize("importable", [True, False])
 def test_preflight_bank_check_stops_when_python3_cannot_import_pyyaml(importable, tmp_path):
     """The launch preflight helper imports yaml; the check before it must say so first."""
-    block = _bash_block(PREFLIGHT, "export TAO_SKILL_BANK_PATH=")
+    block = _bash_block(PREFLIGHT, FIRST_LINE)
     assert block.count("python3 -c 'import yaml'") == 1
+    assert block.count(PLACEHOLDER) == 1
+    block = block.replace(PLACEHOLDER, str(_skill_dir(PREFLIGHT)))
     result = subprocess.run(
         ["bash", "-c", block + "\necho REACHED"],
         env={**_python3_stub(tmp_path / "bin", importable), "TAO_SKILL_BANK_PATH": str(ROOT)},
@@ -164,14 +251,15 @@ def test_packaged_clip_image_resolves_from_skill_info():
     """Image lookup uses the packaged model contract, not config.json."""
     launch = LAUNCH.read_text(encoding="utf-8")
     assert "references/skill_info.yaml" in launch
-    assert "skills/models/<network>/config.json" not in launch
+    # Neither as the path was written with layer folders nor as it is written without them.
+    assert not re.search(r"skills/(?:models/)?<network>/config\.json", launch)
     result = subprocess.run(
         [sys.executable, str(ROOT / "scripts/resolve_tao_image.py"),
          "--skill-bank", str(ROOT), "--model", "tao-finetune-clip",
          "--action", "inference", "--format", "json"],
         capture_output=True, text=True, check=True,
     )
-    metadata = yaml.safe_load((ROOT / "skills/models/tao-finetune-clip/references/skill_info.yaml").read_text())
+    metadata = yaml.safe_load((ROOT / "skills/tao-finetune-clip/references/skill_info.yaml").read_text())
     assert json.loads(result.stdout)["image"] == metadata["container_image"]
 
 

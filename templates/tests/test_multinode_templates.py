@@ -179,7 +179,7 @@ def test_k8s_skill_doc_and_template_env_agree():
     Catches the drift class directly rather than via a hand-maintained list: if
     someone documents a new var without templating it, this fails.
     """
-    doc = (REPO / "skills/platform/tao-run-on-kubernetes/SKILL.md").read_text(encoding="utf-8")
+    doc = (REPO / "skills/tao-run-on-kubernetes/SKILL.md").read_text(encoding="utf-8")
     # Rendezvous table rows look like: | `NNODES` | `num_nodes` | torchrun ... |
     documented = set(re.findall(r"^\s*\|\s*`([A-Z][A-Z0-9_]+)`\s*\|", doc, re.M))
     documented -= {"JOB_COMPLETION_INDEX"}  # injected by k8s itself, not by us

@@ -15,9 +15,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 INSTALLER = REPO_ROOT / "scripts" / "install-codex-agents.sh"
-SKILL_INSTALLER = (
-    REPO_ROOT / "skills" / "core" / "tao-setup" / "scripts" / "install-codex-agents.sh"
-)
 README = REPO_ROOT / "README.md"
 HELPER = REPO_ROOT / "scripts" / "tao_agent_identity.py"
 IDENTITY = REPO_ROOT / "AGENTS.md"
@@ -107,8 +104,22 @@ def test_installer_pin_matches_the_readme_install_instructions():
     assert f"NVIDIA-TAO/tao-skill-bank@{_pinned_ref()}" in README.read_text()
 
 
-def test_packaged_installer_matches_top_level_installer():
-    assert SKILL_INSTALLER.read_bytes() == INSTALLER.read_bytes()
+def test_installer_lives_only_under_scripts():
+    """One installer, at scripts/: no skill folder carries a copy.
+
+    The script pins a release tag. A copy inside a skill would put that pin into
+    a signed skill and would have to follow every release.
+    """
+    assert INSTALLER.is_file()
+    copies = []
+    for folder in (REPO_ROOT / "skills", REPO_ROOT / "plugins"):
+        for path in sorted(folder.rglob("*")):
+            if path.name == INSTALLER.name or (
+                path.suffix == ".sh" and path.is_file()
+                and "DEFAULT_MARKETPLACE_REF=" in path.read_text(encoding="utf-8", errors="replace")
+            ):
+                copies.append(str(path.relative_to(REPO_ROOT)))
+    assert copies == []
 
 
 def _write_scripted_codex(
@@ -166,6 +177,13 @@ def _run_installer(tmp_path, *args, installer=INSTALLER, piped=False, cwd=None, 
     )
     calls = call_log.read_text().splitlines() if call_log.exists() else []
     return result, calls
+
+
+def _lone_installer(tmp_path):
+    """The installer saved on its own, as a download of the one file: no helper beside it."""
+    folder = tmp_path / "downloaded"
+    folder.mkdir()
+    return Path(shutil.copy(INSTALLER, folder / INSTALLER.name))
 
 
 def _snapshot(folder):
@@ -587,13 +605,14 @@ def test_a_block_added_to_the_global_file_on_purpose_is_not_reported_as_an_old_c
     assert not _notes(result) and _snapshot(tmp_path / "home") == before
 
 
-@pytest.mark.parametrize("installer", [INSTALLER, SKILL_INSTALLER], ids=["clone", "skill"])
-def test_installer_uses_the_helper_of_a_release_that_ships_it(tmp_path, installer):
+@pytest.mark.parametrize("lone", [False, True], ids=["clone", "download"])
+def test_installer_uses_the_helper_of_a_release_that_ships_it(tmp_path, lone):
     """The helper of the installed release goes with its identity.
 
-    The copy in the tao-setup skill has no helper beside it; the copy in a clone
-    has one, which serves only a release that ships none.
+    A copy of the script saved on its own has no helper beside it; the copy in
+    a clone has one, which serves only a release that ships none.
     """
+    installer = _lone_installer(tmp_path) if lone else INSTALLER
     root = tmp_path / "marketplaces" / "tao-skill-bank"
     (root / "scripts").mkdir(parents=True)
     (root / "AGENTS.md").write_text("# identity of the installed release\n")
@@ -612,12 +631,14 @@ def test_installer_uses_the_helper_of_a_release_that_ships_it(tmp_path, installe
 
 
 def test_installer_without_a_helper_says_so_and_touches_no_file(tmp_path):
-    """A release that predates the helper, installed by the copy that has none beside it."""
+    """A release that predates the helper, installed by a copy that has none beside it."""
+    installer = _lone_installer(tmp_path)
+    assert not (installer.parent / HELPER.name).exists()
     root = tmp_path / "marketplaces" / "tao-skill-bank"
     root.mkdir(parents=True)
     (root / "AGENTS.md").write_text("# identity of an older release\n")
     listing = f"MARKETPLACE     ROOT\ntao-skill-bank  {root}\n"
-    result, _ = _run_installer(tmp_path, installer=SKILL_INSTALLER, marketplaces=listing)
+    result, _ = _run_installer(tmp_path, installer=installer, marketplaces=listing)
 
     assert result.returncode == 0, result.stderr
     assert "does not ship scripts/tao_agent_identity.py" in result.stdout
@@ -626,7 +647,7 @@ def test_installer_without_a_helper_says_so_and_touches_no_file(tmp_path):
     project = _project(tmp_path)
     before = _snapshot(project)
     asked, calls = _run_installer(
-        tmp_path / "asked", "--project", str(project), installer=SKILL_INSTALLER,
+        tmp_path / "asked", "--project", str(project), installer=installer,
         marketplaces=listing,
     )
     assert asked.returncode == 1

@@ -14,7 +14,7 @@ import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PAS_ROOT = REPO_ROOT / "skills" / "applications" / "tao-run-deft-pas"
+PAS_ROOT = REPO_ROOT / "skills" / "tao-run-deft-pas"
 PAS_SCRIPTS = PAS_ROOT / "scripts"
 sys.path.insert(0, str(PAS_SCRIPTS))
 
