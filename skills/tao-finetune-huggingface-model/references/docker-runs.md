@@ -33,7 +33,7 @@ mount `$OUTPUT_DIR` (or `$(pwd)` when invoked from a generated rerun skill) at
 
 **Authority:** the generic flag conventions — `--gpus`, `-e VAR` passthrough,
 `--shm-size=8g`, `-v host:container`, NGC auth, container-name reuse, common
-error modes — are owned by [`tao-skill-bank:tao-run-on-docker`](../../../platform/tao-run-on-docker/SKILL.md).
+error modes — are owned by [`nvidia-tao-toolkit:tao-run-on-docker`](../../tao-run-on-docker/SKILL.md).
 This catalog only adds workflow-specific flags on top: `--entrypoint /bin/bash
 -lc` (to wrap commands around NGC's `nvidia_entrypoint.sh`), `--shm-size=16g`
 (DataLoader workers), `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`

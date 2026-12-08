@@ -120,7 +120,7 @@ Run after any label/similarity retention filter, so the input represents the
 actual candidates eligible for training:
 
 ```bash
-python3 skills/data/tao-mine-aoi-images/scripts/filter_mined_history.py \
+python3 skills/tao-mine-aoi-images/scripts/filter_mined_history.py \
     --candidate-parquet <mined_candidates.parquet> \
     --output-parquet <mined.parquet> \
     --history-file <run_results_dir>/mining_history.json \

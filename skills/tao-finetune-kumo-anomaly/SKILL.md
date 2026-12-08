@@ -219,7 +219,7 @@ results = perform_anomaly_analysis_with_diffusion(
 
 ## AutoML (HPO: hyperparameter optimization)
 
-This skill supports AutoML for fine-tuning HPO and labeled inference HPO through `tao-skill-bank:tao-run-automl` with this model's `skill_dir`.
+This skill supports AutoML for fine-tuning HPO and labeled inference HPO through `nvidia-tao-toolkit:tao-run-automl` with this model's `skill_dir`.
 
 Read `references/automl.md` when the user asks for AutoML/HPO setup, tunable parameters, VirtualEnvSDK setup, config flow, window-length constraints, inference trial scripts, or AutoML result handoff details.
 

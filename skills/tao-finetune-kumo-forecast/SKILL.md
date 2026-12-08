@@ -275,7 +275,7 @@ artifacts/finetune_my_data/
 
 ## AutoML (HPO: hyperparameter optimization)
 
-This skill is AutoML-enabled for both fine-tuning and DARR inference. When an HPO request arrives, route it through `tao-skill-bank:tao-run-automl` with this model's `skill_dir`.
+This skill is AutoML-enabled for both fine-tuning and DARR inference. When an HPO request arrives, route it through `nvidia-tao-toolkit:tao-run-automl` with this model's `skill_dir`.
 
 Read `references/automl.md` when the user asks for AutoML/HPO setup, tunable parameters, runner examples, inference trial scripts, DARR HPO, or AutoML result handoff details.
 

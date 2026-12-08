@@ -29,7 +29,7 @@ both validate against this skill's `references/`.
 ```bash
 python - <<'PY'
 import json, yaml, jsonschema, pathlib
-ref = pathlib.Path("${TAO_SKILL_BANK_PATH:?}/skills/core/tao-artifacts/references")
+ref = pathlib.Path("${TAO_SKILL_BANK_PATH:?}/skills/tao-artifacts/references")
 schema = json.loads((ref / "spec_bundle.schema.json").read_text())
 bundle = yaml.safe_load(open("/path/to/bundle.yaml"))   # or a dict built in-context
 jsonschema.validate(bundle, schema)                      # raises on violation

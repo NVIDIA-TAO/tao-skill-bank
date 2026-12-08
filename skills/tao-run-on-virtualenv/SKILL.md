@@ -58,7 +58,7 @@ in the job record's `results_dir`, which IS the runner's `--job-dir`.
 ## Execution — the four verbs
 
 `$BANK` = `${TAO_SKILL_BANK_PATH}`; `$RUNNER` =
-`$BANK/skills/platform/tao-run-on-virtualenv/references/virtualenv_runner.py`.
+`$BANK/skills/tao-run-on-virtualenv/references/virtualenv_runner.py`.
 
 ### submit
 

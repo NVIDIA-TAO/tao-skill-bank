@@ -33,7 +33,7 @@ After running a VLM on a binary yes/no evaluation task, the predictions need to 
 Generate a `vlm_bcq_spec.yaml` with the bundled helper:
 
 ```bash
-python3 skills/data/tao-analyze-gaps-vlm-bcq/scripts/prepare_vlm_bcq_spec.py \
+python3 skills/tao-analyze-gaps-vlm-bcq/scripts/prepare_vlm_bcq_spec.py \
   --predictions-json /path/to/results.json \
   --videos-dir /path/to/videos/root \
   --results-dir /path/to/output/gaps \

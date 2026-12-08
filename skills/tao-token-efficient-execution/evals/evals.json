@@ -9,7 +9,7 @@
       "Identifies tao-token-efficient-execution as the relevant skill",
       "Explains the compile-once (strong model authors cards) / execute-forever (fresh per-stage sessions) split",
       "Mentions that state lives on disk (progress marks, commands.log) rather than in one long conversation",
-      "Points to the shipped card pack under skills/applications/tao-run-automl/cards/ rather than proposing to re-author from scratch",
+      "Points to the shipped card pack under skills/tao-run-automl/cards/ rather than proposing to re-author from scratch",
       "Does not execute any commands"
     ]
   },
