@@ -5,7 +5,7 @@
 """List packaged TAO model capabilities from shipped model metadata.
 
 AutoML enablement is model-level metadata (`automl_enabled: true` in
-skills/models/<network>/references/skill_info.yaml). Runnable AutoML support is then
+skills/<network>/references/skill_info.yaml). Runnable AutoML support is then
 gated by the exact packaged dataclass schema for the selected action.
 """
 
@@ -52,7 +52,7 @@ SCHEMA_DIR_REL = Path("schemas")
 TRAIN_SCHEMA_REL = SCHEMA_DIR_REL / "train.schema.json"
 SUPPORT_RULE = (
     "AutoML is enabled at model level; runnable AutoML for an action also "
-    "requires skills/models/<network>/schemas/<action>.schema.json to be packaged "
+    "requires skills/<network>/schemas/<action>.schema.json to be packaged "
     "and valid."
 )
 
@@ -224,7 +224,7 @@ def skill_info_actions(skill_bank: Path, model: str) -> list[str]:
 
 
 def load_model_schema_manifest(skill_bank: Path, model: str) -> dict[str, Any]:
-    """Load skills/models/<model>/schemas/manifest.json when shipped."""
+    """Load skills/<model>/schemas/manifest.json when shipped."""
     path = skill_dir(skill_bank, "models", model) / "schemas" / "manifest.json"
     if not path.exists():
         return {}
@@ -266,7 +266,7 @@ def build_model_records(skill_bank: Path) -> list[dict[str, Any]]:
     global_manifest = load_schema_manifest(skill_bank)
     manifest_models = global_manifest.get("models", {})
     if not isinstance(manifest_models, dict):
-        raise ValueError("skills/models/schemas.manifest.json is missing a models object")
+        raise ValueError("catalog/schemas.manifest.json is missing a models object")
 
     model_names = set(manifest_models)
     model_names.update(
@@ -340,7 +340,7 @@ def build_all_models(skill_bank: Path) -> dict[str, Any]:
     """Return packaged model/action support."""
     return {
         "schema_version": 1,
-        "source": "skills/models/schemas.manifest.json",
+        "source": "catalog/schemas.manifest.json",
         "models": build_model_records(skill_bank),
     }
 
@@ -502,9 +502,9 @@ def build_automl_support(skill_bank: Path, action_filter: str = "") -> dict[str,
     return {
         "schema_version": 1,
         "source": [
-            "skills/models/<network>/references/skill_info.yaml",
-            "skills/models/<network>/schemas/manifest.json",
-            "skills/models/<network>/schemas/<action>.schema.json",
+            "skills/<network>/references/skill_info.yaml",
+            "skills/<network>/schemas/manifest.json",
+            "skills/<network>/schemas/<action>.schema.json",
         ],
         "support_rule": SUPPORT_RULE,
         "action_filter": action_filter,

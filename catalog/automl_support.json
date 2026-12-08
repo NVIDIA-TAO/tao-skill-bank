@@ -2,11 +2,11 @@
   "action_filter": "",
   "schema_version": 1,
   "source": [
-    "skills/models/<network>/references/skill_info.yaml",
-    "skills/models/<network>/schemas/manifest.json",
-    "skills/models/<network>/schemas/<action>.schema.json"
+    "skills/<network>/references/skill_info.yaml",
+    "skills/<network>/schemas/manifest.json",
+    "skills/<network>/schemas/<action>.schema.json"
   ],
-  "support_rule": "AutoML is enabled at model level; runnable AutoML for an action also requires skills/models/<network>/schemas/<action>.schema.json to be packaged and valid.",
+  "support_rule": "AutoML is enabled at model level; runnable AutoML for an action also requires skills/<network>/schemas/<action>.schema.json to be packaged and valid.",
   "supported": [
     {
       "actions": [

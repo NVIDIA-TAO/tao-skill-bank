@@ -301,7 +301,7 @@ PLATFORM_ALIASES = {"local-docker": "docker", "remote-docker": "docker"}
 
 def resolve_platform(skill_bank: Path, requested: str) -> dict[str, Any]:
     """Load the platform's SELF-DESCRIBING record from its own skill —
-    skills/platform/tao-run-on-<name>/references/skill_info.yaml — with no central
+    skills/tao-run-on-<name>/references/skill_info.yaml — with no central
     manifest. A credential-free platform may ship only a SKILL.md; then fall back to
     a minimal record and SAY SO loudly, so the empty credential gate is never silent.
     Only require-one-of credential groups and numeric wall-time caps genuinely need
@@ -317,7 +317,7 @@ def resolve_platform(skill_bank: Path, requested: str) -> dict[str, Any]:
         return record
     print(
         f"NOTE: no references/skill_info.yaml for platform '{name}' "
-        f"(skills/platform/tao-run-on-{name}/) — treating it as a self-describing, "
+        f"(skills/tao-run-on-{name}/) — treating it as a self-describing, "
         f"credential-free platform. The structured credential/resource gate is empty; "
         f"rely on the skill's own Preflight prose. Add a skill_info.yaml only if this "
         f"platform needs a require-one-of credential group or a wall-time cap.",
