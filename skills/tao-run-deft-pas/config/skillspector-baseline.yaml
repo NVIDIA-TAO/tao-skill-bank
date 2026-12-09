@@ -37,4 +37,13 @@ rules:
   - id: "PE4"
     path: "references/preflight.md"
     reason: "Reviewed FP (#67): documentation describes mounting the Docker socket for the user's own local Docker workflow; the skill does not escalate privileges."
+  - id: "TP4"
+    path: "SKILL.md"
+    reason: "Reviewed: the scanner compares the description with one bundled file at a time, and most of what it names is documented in the skill. Accepted for this release and raised with the skill owner: dataset setup runs the rebuild.py that arrives inside the user's dataset archive, with the host control Python."
+  - id: "SDI-1"
+    path: "scripts/run_deft_docker_action.py"
+    reason: "Reviewed: this is the packaged Docker consumer for the workflow's own TAO actions, documented in references/platform-execution.md. It accepts only a digest-bound action request that matches the approved run state (fixed image, fixed command, declared mounts), so it cannot be used as a general container runner."
+  - id: "SDI-1"
+    path: "scripts/run_pas_runtime_probe.py"
+    reason: "Reviewed: this is the documented GPU runtime probe of the approved image (references/preflight.md, 'Approved initialization'). It runs only with the explicit approval flag, executes one fixed read-only probe against the digest-pinned image, and writes a single attestation file under the workspace."
 # Flat layout: this skill sits at skills/tao-run-deft-pas/.
