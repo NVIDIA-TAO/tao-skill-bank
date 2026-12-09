@@ -13,3 +13,4 @@ rules:
   - id: "AR2"
     path: "references/adapter-contracts.md"
     reason: "Reviewed FP (#67): anti-refusal keyword match on preflight documentation wording (the text instructs the agent to run checks, not to bypass safeguards)."
+# Flat layout: this skill sits at skills/tao-run-dinov3-ssl-deft/.
