@@ -93,8 +93,8 @@ Before running AutoML:
 3. **Skill bank available**: the runner takes an explicit `skill_dir` — the **absolute path to a model directory** inside the skill bank, e.g. `<bank-root>/skills/tao-train-dino`. No global env var; pass per run. The agent already knows the bank root (it loaded this SKILL.md from there) — use that same root. Resolve user model aliases to a packaged skill directory before constructing this path; do not assume `network_arch` equals the directory name. Common locations:
    - installed plugin: the plugin folder that contains this skill, two levels
      above this skill's folder, in the agent's plugin cache.
-   - checkout of the repository: `plugins/nvidia-tao-toolkit` inside it, when the
-     checkout has that folder. The root of a checkout is not the bank.
+   - checkout of the repository: its root, when `catalog/skill-layers.json` is
+     there. A checkout that keeps its skills in layer folders is not a bank.
    ```python
    from pathlib import Path
    SKILL_BANK = Path("<bank-root>")        # substitute the actual path
