@@ -24,6 +24,9 @@ What the package holds:
     call, catalog/, AGENTS.md, versions.yaml, LICENSE, the plugin-level
     evaluation suite and the README of the package.
 
+The one exception is in SKILL_FILES_NOT_COMPARED: the per-skill evaluation
+suites, which the package ships and which may differ from the repository.
+
 Nothing is rewritten on the way. A change to a shipped file is made in the
 repository and copied with this script, together with a new version in the
 manifests, because the signature covers every file of the folder.
@@ -154,6 +157,16 @@ SKILL_FILES_KEPT = {
         "the bundled validation that the Installation section of the skill tells the user to run",
 }
 
+# Files inside a skill folder that the package ships and that may differ from the
+# repository, by path inside the skill, and why. The package must hold the file;
+# its content is not compared, and a copy does not overwrite it.
+SKILL_FILES_NOT_COMPARED = {
+    "evals/evals.json": "per-skill evaluation suite. Per-skill signing evaluates a skill with it "
+                        "and needs its tasks to follow the evaluator; plugin verification reads "
+                        "only the plugin-level evals/evals.json. The package keeps the copy it was "
+                        "verified with until its next version.",
+}
+
 # What verification and evaluation put into the folder, all of it at the folder
 # root. This script never writes these names, --check ignores them, and a copy
 # never removes one without saying so. The same names inside skills/<skill>/
@@ -266,6 +279,12 @@ def left_out(skill: str, path_in_skill: str) -> str | None:
         if pattern_regex(pattern).fullmatch(path_in_skill):
             return pattern
     return None
+
+
+def not_compared(path: str) -> bool:
+    """Whether ``path`` of the package is a skill file whose content may differ from the repository."""
+    parts = path.split("/")
+    return len(parts) > 2 and parts[0] == "skills" and "/".join(parts[2:]) in SKILL_FILES_NOT_COMPARED
 
 
 def _load_json(source: Path, path: str, problems: list[str]) -> dict | None:
@@ -481,7 +500,8 @@ def inspect(package: Plan, folder: Path) -> Found:
             found.differences.append(f"missing: {path}")
         elif on_disk[path] is None:
             found.differences.append(f"not a regular file: {path}")
-        elif (folder / path).read_bytes() != (package.source / kept_at).read_bytes():
+        elif (not not_compared(path)
+              and (folder / path).read_bytes() != (package.source / kept_at).read_bytes()):
             found.differences.append(f"content differs: {path}")
         elif bool(on_disk[path] & 0o111) != bool(package.modes[path] & 0o111):
             found.differences.append(f"mode differs: {path}")
@@ -549,7 +569,8 @@ def write(package: Plan, folder: Path, *, force: bool = False) -> list[str]:
                 shutil.rmtree(target)
             else:
                 target.unlink()
-        if not target.exists() or target.read_bytes() != source_file.read_bytes():
+        if not target.exists() or (not not_compared(path)
+                                   and target.read_bytes() != source_file.read_bytes()):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source_file, target)
             done.append(f"copied: {path}")
