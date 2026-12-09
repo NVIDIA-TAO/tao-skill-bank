@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 
-from build_plugin_package import left_out
+from build_plugin_package import left_out, not_compared
 
 
 PAS_PREFIX = "skills/tao-run-deft-pas/"
@@ -73,6 +73,8 @@ def changed_pas_files(root: Path, base_ref: str) -> list[str]:
 
     Signing files, scan baselines, tests and evaluation configs stay in the
     repository and reach no install, so a change to them needs no new cache key.
+    The same holds for a file the package keeps its own version of (the skill's
+    evaluation suite): the repository's copy is not what an install receives.
     """
     commands = (
         ["git", "diff", "--name-only", f"{base_ref}...HEAD", "--", PAS_PREFIX],
@@ -93,7 +95,9 @@ def changed_pas_files(root: Path, base_ref: str) -> list[str]:
         )
         changed.update(
             line for line in completed.stdout.splitlines()
-            if line and not left_out(PAS_SKILL, line[len(PAS_PREFIX):])
+            if line
+            and not left_out(PAS_SKILL, line[len(PAS_PREFIX):])
+            and not not_compared(line)
         )
     return sorted(changed)
 
