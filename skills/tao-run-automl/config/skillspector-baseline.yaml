@@ -19,3 +19,4 @@ rules:
   - id: "SQP-2"
     path: "eval.config"
     reason: "Reviewed FP (#67): eval-fixture cleanup scoped to the eval's own $WORKSPACE_DIR and its containers; not an unscoped destructive command."
+# Flat layout: this skill sits at skills/tao-run-automl/.
