@@ -18,3 +18,4 @@ rules:
   - id: "TM1"
     path: "SKILL.md"
     reason: "Reviewed FP (#67): declared container capability matches the skill’s documented function."
+# Flat layout: this skill sits at skills/tao-run-on-docker/.

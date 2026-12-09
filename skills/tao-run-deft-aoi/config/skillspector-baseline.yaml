@@ -88,3 +88,4 @@ rules:
   - id: "TT1"
     path: "tests/test_card_rca.py"
     reason: "Reviewed FP (7.3.1): unit test runs the commit command of the skill's own card (cards/30-post-evaluate.md) against a temporary fixture with a minimal child environment - only PATH is forwarded from the parent (to locate bash), the other variables are the test interpreter path and fixture values; no credential or untrusted input reaches the subprocess."
+# Flat layout: this skill sits at skills/tao-run-deft-aoi/.
