@@ -40,14 +40,14 @@ done
   echo 'Incomplete TAO skill bank; a repository checkout that keeps its skills in layer folders is not a bank. Stop before CLIP launch.' >&2
   exit 1
 }
-# Same release? Inside a plugin folder the bank's plugin.json must equal this plugin's. A lone copy of this skill compares the files it shares with the bank's copy; a file that only one side has does not count.
+# Same release? Inside a plugin folder the bank's plugin.json must equal this plugin's. A lone copy of this skill compares the files it shares with the bank's copy: a file that only one side has does not count, and anything else the comparison reports stops the check.
 if [ -f "$skill_dir/../../catalog/skill-layers.json" ] && [ -f "$skill_dir/../../plugin.json" ]; then
   cmp -s "$skill_dir/../../plugin.json" "$TAO_SKILL_BANK_PATH/plugin.json"
 else
   bank_copy="$TAO_SKILL_BANK_PATH/skills/tao-finetune-clip"
-  compared="$([ -f "$bank_copy/SKILL.md" ] || exit 2; LC_ALL=C diff -rq "$skill_dir" "$bank_copy" 2>&1; echo "status $?")"
-  case "$compared" in *"status 0"|*"status 1") ! printf '%s\n' "$compared" | grep -q -E '^Files? ' ;; *) false ;; esac
-fi || { echo "TAO skill bank at $TAO_SKILL_BANK_PATH is not the release this skill came from: its plugin.json, or its copy of this skill, differs from the one in use. Point TAO_SKILL_BANK_PATH at the plugin folder that contains this skill, or unset it when this skill is inside one." >&2; exit 1; }
+  compared="$(cmp -s "$skill_dir/SKILL.md" "$bank_copy/SKILL.md" || exit 2; rc=0; LC_ALL=C diff -rq "$skill_dir" "$bank_copy" 2>&1 || rc=$?; echo "status $rc")"
+  case "$compared" in *"status 0"|*"status 1") other="$(printf '%s\n' "$compared" | LC_ALL=C grep -v -E '^(Only in |status [01]$)')"; [ "$?" -eq 1 ] && [ -z "$other" ] ;; *) false ;; esac
+fi || { echo "TAO skill bank at $TAO_SKILL_BANK_PATH is not the release this skill came from: its plugin.json, or its copy of this skill, differs from the one in use. Point TAO_SKILL_BANK_PATH at the plugin folder that contains this skill, or unset it when this skill is inside one. For a skill installed by itself, use the plugin of the same release, or install the skill again from the catalog that plugin came from." >&2; exit 1; }
 ```
 
 If no such folder exists, obtain approval to install the complete

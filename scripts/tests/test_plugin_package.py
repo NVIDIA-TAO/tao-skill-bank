@@ -122,6 +122,9 @@ def test_membership_file_decides_also_when_a_layer_folder_was_left_behind(tmp_pa
     assert skill_layers.layer_root(bank, "models") == bank / "skills"
     assert skill_layers.skill_dir(bank, "models", "tao-m") == bank / "skills" / "tao-m"
     assert not skill_layers.skill_dir(bank, "models", "tao-d").exists()
+    # A name the file does not list is not looked up in the leftover folder either.
+    assert (bank / "skills" / "models" / "tao-old").is_dir()
+    assert not skill_layers.skill_dir(bank, "models", "tao-old").exists()
     assert skill_layers.layer_file(bank, "models", "x.json") == bank / "catalog" / "x.json"
 
 

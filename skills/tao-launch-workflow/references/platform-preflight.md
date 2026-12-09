@@ -15,7 +15,7 @@ that folder passes the check. The first lines of the block do that once
 A checkout of the repository is a bank as well when it has this layout:
 `catalog/skill-layers.json` and `plugin.json` at its root, and every skill
 directly under `skills/`. A checkout that keeps its skills in layer folders is
-an earlier release: install the plugin instead, as described in `tao-setup`.
+not a bank: install the plugin instead, as described in `tao-setup`.
 Individual skill installs do not include shared helper scripts.
 The block has no default location, so it stops when the variable is still
 unset. It refuses a bank from another release: inside a plugin folder it
@@ -36,14 +36,14 @@ export TAO_SKILL_BANK_PATH
 for item in versions.yaml scripts/resolve_tao_model.py scripts/resolve_tao_image.py scripts/check_tao_launch_preflight.py scripts/redact_secrets.py scripts/tao_job_record.py scripts/skill_layers.py catalog/skill-layers.json; do
   [ -e "$TAO_SKILL_BANK_PATH/$item" ] || { echo "Incomplete TAO skill bank: missing $item under $TAO_SKILL_BANK_PATH. Set TAO_SKILL_BANK_PATH to the nvidia-tao-toolkit plugin folder that contains this skill (two levels above this skill's folder); a repository checkout that keeps its skills in layer folders is not a bank." >&2; exit 1; }
 done
-# Same release? Inside a plugin folder the bank's plugin.json must equal this plugin's. A lone copy of this skill compares the files it shares with the bank's copy; a file that only one side has does not count.
+# Same release? Inside a plugin folder the bank's plugin.json must equal this plugin's. A lone copy of this skill compares the files it shares with the bank's copy: a file that only one side has does not count, and anything else the comparison reports stops the check.
 if [ -f "$skill_dir/../../catalog/skill-layers.json" ] && [ -f "$skill_dir/../../plugin.json" ]; then
   cmp -s "$skill_dir/../../plugin.json" "$TAO_SKILL_BANK_PATH/plugin.json"
 else
   bank_copy="$TAO_SKILL_BANK_PATH/skills/tao-launch-workflow"
-  compared="$([ -f "$bank_copy/SKILL.md" ] || exit 2; LC_ALL=C diff -rq "$skill_dir" "$bank_copy" 2>&1; echo "status $?")"
-  case "$compared" in *"status 0"|*"status 1") ! printf '%s\n' "$compared" | grep -q -E '^Files? ' ;; *) false ;; esac
-fi || { echo "TAO skill bank at $TAO_SKILL_BANK_PATH is not the release this skill came from: its plugin.json, or its copy of this skill, differs from the one in use. Point TAO_SKILL_BANK_PATH at the plugin folder that contains this skill, or unset it when this skill is inside one." >&2; exit 1; }
+  compared="$(cmp -s "$skill_dir/SKILL.md" "$bank_copy/SKILL.md" || exit 2; rc=0; LC_ALL=C diff -rq "$skill_dir" "$bank_copy" 2>&1 || rc=$?; echo "status $rc")"
+  case "$compared" in *"status 0"|*"status 1") other="$(printf '%s\n' "$compared" | LC_ALL=C grep -v -E '^(Only in |status [01]$)')"; [ "$?" -eq 1 ] && [ -z "$other" ] ;; *) false ;; esac
+fi || { echo "TAO skill bank at $TAO_SKILL_BANK_PATH is not the release this skill came from: its plugin.json, or its copy of this skill, differs from the one in use. Point TAO_SKILL_BANK_PATH at the plugin folder that contains this skill, or unset it when this skill is inside one. For a skill installed by itself, use the plugin of the same release, or install the skill again from the catalog that plugin came from." >&2; exit 1; }
 # The shared helpers import PyYAML; stop here when python3 cannot import it.
 python3 -c 'import yaml' 2>/dev/null || { echo "MISSING: PyYAML (python3 cannot import yaml; the shared helper scripts need it). Install it with: python3 -m pip install pyyaml" >&2; exit 1; }
 ```

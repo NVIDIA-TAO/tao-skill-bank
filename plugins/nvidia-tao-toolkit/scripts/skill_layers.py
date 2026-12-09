@@ -62,14 +62,17 @@ def layer_root(skill_bank: Path, layer: str) -> Path:
 def skill_dir(skill_bank: Path, layer: str, name: str) -> Path:
     """Directory of the skill ``name`` in ``layer``; the caller checks that it exists.
 
-    In a flat bank a skill of another layer gets the layer-folder path, which is
-    absent there, so asking for a model by an application's name finds nothing in
-    either layout.
+    With a membership file, a name it does not list in ``layer`` gets a path
+    below that file, which cannot exist, so asking for a model by an application's
+    name finds nothing and a leftover layer folder is never consulted. Without
+    one the answer is the layer-folder path of an earlier release.
     """
     members = _flat_members(skill_bank, layer)
-    if members is not None and name in members:
+    if members is None:
+        return _layer_folder(skill_bank, layer) / name
+    if name in members:
         return Path(skill_bank).expanduser() / "skills" / name
-    return _layer_folder(skill_bank, layer) / name
+    return membership_path(skill_bank) / layer / name
 
 
 def layer_skill_dirs(skill_bank: Path, layer: str) -> list[Path]:
