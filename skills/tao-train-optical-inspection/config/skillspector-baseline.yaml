@@ -10,3 +10,4 @@ rules:
   - id: "skillspector_execution_failure"
     path: "."
     reason: "Reviewed FP: scan aborted by the SkillSpector 2.11.0 runtime budget / scope exclusion rather than by skill content. Upstream: nvcarps-ci!252."
+# Flat layout: this skill sits at skills/tao-train-optical-inspection/.
