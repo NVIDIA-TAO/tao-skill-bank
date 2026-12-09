@@ -46,4 +46,7 @@ rules:
   - id: "SDI-1"
     path: "scripts/run_pas_runtime_probe.py"
     reason: "Reviewed: this is the documented GPU runtime probe of the approved image (references/preflight.md, 'Approved initialization'). It runs only with the explicit approval flag, executes one fixed read-only probe against the digest-pinned image, and writes a single attestation file under the workspace."
+  - id: "SDI-2"
+    path: "scripts/run_deft_docker_action.py"
+    reason: "Reviewed: Launching the workflow's training and evaluation containers on Docker is the documented purpose of this helper (SKILL.md platform and Safety Gate sections, references/platform-execution.md). The request it consumes is rebuilt from the approved run state and rejected on any difference, so mounts, image, command and the single optional forwarded token name are fixed by the approved plan, and the script refuses to run as root."
 # Flat layout: this skill sits at skills/tao-run-deft-pas/.
