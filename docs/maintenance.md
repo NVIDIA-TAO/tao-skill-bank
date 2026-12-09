@@ -245,6 +245,13 @@ pulling the flat layout into an older clone" in
 [`CONTRIBUTING.md`](../CONTRIBUTING.md); `scripts/validate-skills.sh` check 1c
 and the session-start hook report such a folder.
 
+One kind of file may differ between the two: the per-skill evaluation suite,
+`skills/<skill>/evals/evals.json`. Per-skill signing evaluates a skill with it,
+and its tasks follow the evaluator. Plugin verification reads only the
+plugin-level `evals/evals.json`, so the package keeps the per-skill suites it
+was verified with until its next version, and
+`scripts/build_plugin_package.py` neither compares nor overwrites them.
+
 Two kinds of file in the folder have no file at the same path in the
 repository:
 
