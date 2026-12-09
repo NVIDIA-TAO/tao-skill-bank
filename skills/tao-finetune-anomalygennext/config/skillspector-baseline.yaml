@@ -16,3 +16,4 @@ rules:
   - id: "TT1"
     path: "scripts/tests/test_prepare_finetune_recipe.py"
     reason: "Reviewed FP (#67): unit test rewrites its own temporary fixture file to exercise a truncated-input path; no untrusted data flow."
+# Flat layout: this skill sits at skills/tao-finetune-anomalygennext/.

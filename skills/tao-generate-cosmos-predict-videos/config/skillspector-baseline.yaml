@@ -16,3 +16,4 @@ rules:
   - id: "TM2"
     path: "scripts/paidf_common.py"
     reason: "Reviewed FP (#67): scoped maintenance command operating on the skill's own workspace or eval fixture; not tool misuse."
+# Flat layout: this skill sits at skills/tao-generate-cosmos-predict-videos/.

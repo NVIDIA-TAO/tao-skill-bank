@@ -10,3 +10,4 @@ rules:
   - id: "LP1"
     path: "scripts/inference_hpo_trial.py"
     reason: "Reviewed FP: least-privilege rule on a helper script of a non-MCP skill. The AutoML trial script runs through the declared Bash tool and writes only metrics.json under train.output_dir plus a scratch YAML in a temporary directory; Write is not added to allowed-tools because the agent itself writes nothing."
+# Flat layout: this skill sits at skills/tao-finetune-kumo-forecast/.
