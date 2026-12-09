@@ -173,17 +173,19 @@ expected: the folder is verified and signed again.
 
 Skills used to sit in layer folders, `skills/<layer>/<skill>/`. A clone made
 before they moved to `skills/<skill>/` keeps whatever git does not track in the
-five old layer folders, for example `__pycache__` or a virtualenv. Nothing
-reads those folders any more, and a virtualenv left in one is not found. List
-what is left, move anything you want to keep to `skills/<skill>/` (for example
-`skills/applications/tao-run-deft-aoi/.venv` to
+five old layer folders, for example `__pycache__` or a virtualenv. Until those
+folders are gone, the helper scripts under `scripts/` find no skill of that
+layer. List what is left, move anything you want to keep to `skills/<skill>/`
+(for example `skills/applications/tao-run-deft-aoi/.venv` to
 `skills/tao-run-deft-aoi/.venv`), then delete the five folders:
 
 ```bash
 git status --short --ignored skills/applications skills/core skills/data skills/models skills/platform
 ```
 
-`scripts/validate-skills.sh` reports a leftover layer folder.
+A plugin installed from that clone by path must be installed again afterwards,
+because the installed copy carries the folders. `scripts/validate-skills.sh`
+and the session-start hook report a leftover layer folder.
 
 ## Dependency changes
 

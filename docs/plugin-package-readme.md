@@ -22,12 +22,11 @@ a user starts it.
 | `assets/` | The NVIDIA logo, `nvidia.png`, that the Codex and Cursor manifests name as the icon of the plugin. The Claude manifest names a copy of it, `.claude-plugin/icon.png`. |
 | `AGENTS.md` | The agent guidance: the TAO agent identity and its discovery flow. `scripts/tao_agent_identity.py` adds it to a project. |
 | `evals/evals.json` | The task file that NVIDIA's plugin verification evaluates the plugin with. It is not a Claude Code eval suite. |
-| `plugin.json` and the `.<host>-plugin/` folders | The plugin manifests: Agent Plugins 1.0.0 at the root, and one folder for each host: `.claude-plugin/`, `.cursor-plugin/` and `.codex-plugin/`. |
+| `plugin.json` and the `.<host>-plugin/` folders | The plugin manifests: Agent Plugins 1.0.0 at the root, and one folder for each host: `.claude-plugin/`, `.cursor-plugin/` and, unless the build left it out, `.codex-plugin/`. |
 | `LICENSE` | The dual licence: the Apache License 2.0 and CC-BY-4.0. |
 
-This folder is a copy of files of the repository
-https://github.com/NVIDIA-TAO/tao-skill-bank and is not edited by hand: a
-change is made there and copied here.
+This folder is generated from the repository
+https://github.com/NVIDIA-TAO/tao-skill-bank and is not edited by hand.
 
 ## Requirements
 

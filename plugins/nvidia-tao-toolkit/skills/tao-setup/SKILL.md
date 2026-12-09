@@ -40,19 +40,18 @@ replaced with the folder that holds this `SKILL.md`. Replace it in every case:
 the block stops when `<this-skill-folder>` is left as it is, also when the
 variable is already set.
 
-A checkout of https://github.com/NVIDIA-TAO/tao-skill-bank is a bank as well
-when it has this layout: `catalog/skill-layers.json` and `plugin.json` at its
-root, and every skill directly under `skills/`. A checkout that keeps its
-skills in layer folders is not a bank: do not use it. With user approval,
-install the complete `nvidia-tao-toolkit` plugin from the catalog these skills
-came from.
+A checkout of https://github.com/NVIDIA-TAO/tao-skill-bank is a bank only when
+it contains `plugins/nvidia-tao-toolkit`; the bank is then that folder, never
+the root of the checkout, which keeps its skills in layer folders. When a
+checkout has no such folder, do not use it: with user approval, install the
+complete `nvidia-tao-toolkit` plugin from the catalog these skills came from.
 Verify the bank before using any shared helper, and stop if the check fails.
 The check has no default location: when `TAO_SKILL_BANK_PATH` is still unset it
 stops, so ask the user for the plugin folder. It refuses a bank from another
 release: inside a plugin folder it compares the bank's `plugin.json` with this
 plugin's, and for a copy of this skill outside a plugin folder it compares the
-files that both copies have, which catches another release only when this
-skill changed. Its last line prints the bank folder and the plugin
+skill's files with the bank's copy, which catches another release only when
+this skill changed. Its last line prints the bank folder and the plugin
 version; quote that line in a bug report.
 
 ```bash
@@ -66,16 +65,14 @@ fi
 [ -n "${TAO_SKILL_BANK_PATH:-}" ] || { echo "TAO_SKILL_BANK_PATH is not set and this skill is not inside an nvidia-tao-toolkit plugin folder. Ask the user for the plugin folder, or install the plugin with their approval. Do not guess a path." >&2; exit 1; }
 export TAO_SKILL_BANK_PATH
 for item in versions.yaml scripts/resolve_tao_model.py scripts/resolve_tao_image.py scripts/check_tao_launch_preflight.py scripts/redact_secrets.py scripts/tao_job_record.py scripts/skill_layers.py catalog/skill-layers.json plugin.json; do
-  [ -e "$TAO_SKILL_BANK_PATH/$item" ] || { echo "Incomplete TAO skill bank: missing $item under $TAO_SKILL_BANK_PATH. Set TAO_SKILL_BANK_PATH to the nvidia-tao-toolkit plugin folder that contains this skill (two levels above this skill's folder); a repository checkout that keeps its skills in layer folders is not a bank." >&2; exit 1; }
+  [ -e "$TAO_SKILL_BANK_PATH/$item" ] || { echo "Incomplete TAO skill bank: missing $item under $TAO_SKILL_BANK_PATH. Set TAO_SKILL_BANK_PATH to the nvidia-tao-toolkit plugin folder that contains this skill (two levels above this skill's folder); a repository checkout without plugins/nvidia-tao-toolkit is not a bank." >&2; exit 1; }
 done
-# Same release? Inside a plugin folder the bank's plugin.json must equal this plugin's. A lone copy of this skill compares the files it shares with the bank's copy: a file that only one side has does not count, and anything else the comparison reports stops the check.
+# Same release? Inside a plugin folder the bank's plugin.json must equal this plugin's. A lone copy of this skill can only compare its own files with the bank's copy.
 if [ -f "$skill_dir/../../catalog/skill-layers.json" ] && [ -f "$skill_dir/../../plugin.json" ]; then
   cmp -s "$skill_dir/../../plugin.json" "$TAO_SKILL_BANK_PATH/plugin.json"
 else
-  bank_copy="$TAO_SKILL_BANK_PATH/skills/tao-setup"
-  compared="$(cmp -s "$skill_dir/SKILL.md" "$bank_copy/SKILL.md" || exit 2; rc=0; LC_ALL=C diff -rq "$skill_dir" "$bank_copy" 2>&1 || rc=$?; echo "status $rc")"
-  case "$compared" in *"status 0"|*"status 1") other="$(printf '%s\n' "$compared" | LC_ALL=C grep -v -E '^(Only in |status [01]$)')"; [ "$?" -eq 1 ] && [ -z "$other" ] ;; *) false ;; esac
-fi || { echo "TAO skill bank at $TAO_SKILL_BANK_PATH is not the release this skill came from: its plugin.json, or its copy of this skill, differs from the one in use. Point TAO_SKILL_BANK_PATH at the plugin folder that contains this skill, or unset it when this skill is inside one. For a skill installed by itself, use the plugin of the same release, or install the skill again from the catalog that plugin came from." >&2; exit 1; }
+  diff -rq "$skill_dir" "$TAO_SKILL_BANK_PATH/skills/tao-setup" > /dev/null 2>&1
+fi || { echo "TAO skill bank at $TAO_SKILL_BANK_PATH is not the release this skill came from: its plugin.json, or its copy of this skill, differs from the one in use. Point TAO_SKILL_BANK_PATH at the plugin folder that contains this skill, or unset it when this skill is inside one." >&2; exit 1; }
 # Say what was verified. Quote this line in a bug report so the run can be reproduced.
 echo "TAO skill bank: $TAO_SKILL_BANK_PATH, nvidia-tao-toolkit $(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$TAO_SKILL_BANK_PATH/plugin.json" | head -n 1)"
 

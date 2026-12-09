@@ -155,6 +155,16 @@ tao_text() {
     _tao_exported="It is not exported here: set \`TAO_SKILL_BANK_PATH\` to it in a shell command that needs it."
   fi
   echo "TAO plugin folder: \`${TAO_ROOT}\`. ${_tao_exported} Skills are under \`${TAO_ROOT}/skills\`, helper scripts under \`${TAO_ROOT}/scripts\`."
+  # A clone made before skills moved to skills/<skill>/ keeps a layer folder for
+  # as long as it holds files git does not track; scripts/skill_layers.py then
+  # reads that folder and finds no skill of the layer.
+  _tao_stale=""
+  for _l in applications core data models platform; do
+    [[ -d "${TAO_ROOT}/skills/${_l}" ]] && _tao_stale="${_tao_stale} skills/${_l}"
+  done
+  if [[ -n "$_tao_stale" ]]; then
+    echo "Leftover folders of the old layout exist in the plugin folder:${_tao_stale}. Until they are deleted the helper scripts find no skill of those layers. Tell the user; move anything worth keeping to \`skills/<skill>/\` first."
+  fi
   echo
 
   # ─── 2. Credentials ─────────────────────────────────────────────────────

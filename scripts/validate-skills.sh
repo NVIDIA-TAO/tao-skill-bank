@@ -163,8 +163,8 @@ PY
 echo
 echo "=== 1c. every skill directory has a SKILL.md ==="
 # Whole tree in every scope: a folder without SKILL.md is rarely part of the
-# change that left it behind. That includes a layer folder of the old layout
-# (skills/models/ ...) that an older clone still holds.
+# change that left it behind, and an old layer folder (skills/models/ ...) hides
+# its whole layer from scripts/skill_layers.py for as long as it exists.
 orphans="$(find skills -mindepth 1 -maxdepth 1 -type d '!' -exec test -f '{}/SKILL.md' ';' -print | sort || true)"
 if [ -n "$orphans" ]; then
   orphan_errors=0
@@ -172,7 +172,7 @@ if [ -n "$orphans" ]; then
     [ -z "$path" ] && continue
     case "${path#skills/}" in
       applications|core|data|models|platform)
-        echo "ERROR: $path — a layer folder left over from the old layout (skills/<layer>/<skill>/). Git keeps it when it still holds files git does not track, such as __pycache__ or a .venv; nothing reads it any more. List what is in it with: git status --short --ignored $path ; move anything you want to keep to skills/<skill>/, then delete the folder." >&2 ;;
+        echo "ERROR: $path — a layer folder left over from the old layout (skills/<layer>/<skill>/). Git keeps it when it still holds files git does not track, such as __pycache__ or a .venv, and while it exists the helper scripts under scripts/ find no skill of that layer. List what is in it with: git status --short --ignored $path ; move anything you want to keep to skills/<skill>/, then delete the folder." >&2 ;;
       *)
         echo "ERROR: $path — skill directory without SKILL.md. Skills sit directly under skills/ (skills/<skill>/SKILL.md); there are no layer folders. Assets left behind by a rename are invisible to every other check and never ship; move them into the renamed skill or delete the directory." >&2 ;;
     esac

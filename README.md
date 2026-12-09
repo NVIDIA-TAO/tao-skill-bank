@@ -159,7 +159,7 @@ codex plugin add nvidia-tao-toolkit@tao-skill-bank   # tao-skill-bank@tao-local-
 
 **2. Load the agent identity (`AGENTS.md`).** The plugin install does **not** load [`AGENTS.md`](AGENTS.md): Codex reads `AGENTS.md` from the project you work in (from the project root down to the working directory) and from `~/.codex`, not from an installed plugin. Pick one:
 
-- **Inside a clone**: `git clone` this repo and launch `codex` from inside the clone. (An older clone that is updated to this layout keeps its old layer folders; "After pulling the flat layout into an older clone" in [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to clear them.) Codex loads `AGENTS.md` from the project root per the [agents.md](https://agents.md/) cross-runtime spec.
+- **Inside a clone**: `git clone` this repo and launch `codex` from inside the clone. (An older clone that is updated to this layout needs one cleanup, see "After pulling the flat layout into an older clone" in [`CONTRIBUTING.md`](CONTRIBUTING.md).) Codex loads `AGENTS.md` from the project root per the [agents.md](https://agents.md/) cross-runtime spec.
 - **In your own project** (a block in the project's `AGENTS.md`): run the helper that ships with the plugin from inside the project.
 
   ```bash

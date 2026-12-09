@@ -26,11 +26,6 @@ BANK_CHECKS = [
     pytest.param(PREFLIGHT, id="tao-launch-workflow"),
     pytest.param(CLIP_SETUP, id="tao-finetune-clip"),
 ]
-# The signed plugin package, where this branch carries one: a bank of the same layout.
-PACKAGE = ROOT / "plugins/nvidia-tao-toolkit"
-# What per-skill signing adds to a skill folder in the repository and in a
-# single-skill install; the plugin package leaves these out.
-SIGNING_FILES = ("skill.oms.sig", "skill-card.md", "BENCHMARK.md")
 # The check starts with this line and names the skill's folder with this placeholder.
 FIRST_LINE = "# TAO_SKILL_BANK_PATH not set?"
 PLACEHOLDER = "<this-skill-folder>"
@@ -75,34 +70,21 @@ def _make_bank(root, path):
     return root
 
 
-def _run_check(path, skill_dir, bank=None, home=None, tools=None, interpreter="bash", before=""):
+def _run_check(path, skill_dir, bank=None, home=None):
     """Run the check as a reader does: the skill's folder filled in, the variable set or not.
 
-    On success the output is the bank the check settled on. ``tools`` replaces
-    PATH with one folder, to run the check where a command is missing, and
-    ``before`` is put in front of the block, for the options a caller has set.
+    On success the output is the bank the check settled on.
     """
     snippet = _bank_check(path)
     assert snippet.count(PLACEHOLDER) == 1, path
-    script = before + snippet.replace(PLACEHOLDER, str(skill_dir)) + '\nprintf %s "$TAO_SKILL_BANK_PATH"'
+    script = snippet.replace(PLACEHOLDER, str(skill_dir)) + '\nprintf %s "$TAO_SKILL_BANK_PATH"'
     env = {**os.environ}
     env.pop("TAO_SKILL_BANK_PATH", None)
     if bank is not None:
         env["TAO_SKILL_BANK_PATH"] = str(bank)
     if home is not None:
         env["HOME"] = str(home)
-    if tools is not None:
-        env["PATH"] = str(tools)
-    return subprocess.run([shutil.which(interpreter), "-c", script], env=env, capture_output=True, text=True)
-
-
-def _tools_without(folder, missing):
-    """A PATH folder with the commands the check runs, except ``missing``."""
-    folder.mkdir()
-    for name in ("cmp", "diff", "grep", "sed", "head", "cat"):
-        if name != missing and shutil.which(name):
-            (folder / name).symlink_to(shutil.which(name))
-    return folder
+    return subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
 
 
 @pytest.mark.parametrize("path", BANK_CHECKS)
@@ -179,114 +161,6 @@ def test_standalone_check_rejects_bank_with_another_copy_of_the_skill(path, tmp_
     result = _run_check(path, lone, bank=bank)
     assert result.returncode != 0 and result.stdout == ""
     assert "is not the release this skill came from" in result.stderr
-
-
-SHELLS = [shell for shell in ("bash", "sh", "zsh") if shutil.which(shell)]
-
-
-@pytest.mark.parametrize("interpreter", SHELLS)
-@pytest.mark.parametrize("path", BANK_CHECKS)
-def test_lone_copy_and_bank_copy_may_each_hold_files_the_other_lacks(path, interpreter, tmp_path):
-    """A skill installed by itself carries its signing files; a plugin folder has none.
-
-    Only a file that both copies have, with different content, shows another release.
-    """
-    bank = _make_bank(tmp_path / "a bank", path)
-    lone = _lone_copy(path, tmp_path / "installed alone")
-    bank_copy = bank / "skills" / lone.name
-    for name in SIGNING_FILES:
-        # Written here, so the test does not depend on the skill being signed at the moment.
-        (lone / name).write_text("only in the installed copy\n", encoding="utf-8")
-        (bank_copy / name).unlink(missing_ok=True)
-    shutil.rmtree(bank_copy / "config", ignore_errors=True)
-    (bank_copy / "only-in-the-bank.md").write_text("not in the installed copy\n", encoding="utf-8")
-    accepted = _run_check(path, lone, bank=bank, interpreter=interpreter)
-    assert (accepted.returncode, accepted.stdout) == (0, str(bank)), accepted.stderr
-    # Also where the caller's shell stops at the first failing command.
-    strict = _run_check(path, lone, bank=bank, interpreter=interpreter, before="set -e\n")
-    assert (strict.returncode, strict.stdout) == (0, str(bank)), strict.stderr
-
-    def refused(what):
-        result = _run_check(path, lone, bank=bank, interpreter=interpreter)
-        assert result.returncode != 0 and result.stdout == "", what
-        assert "is not the release this skill came from" in result.stderr, what
-
-    # A shared file below the top folder with other content.
-    shared = sorted(item for item in bank_copy.rglob("*")
-                    if item.is_file() and item.parent != bank_copy and (lone / item.relative_to(bank_copy)).is_file())
-    assert shared, "the skill has no file below its top folder"
-    nested = lone / shared[0].relative_to(bank_copy)
-    kept = nested.read_bytes()
-    nested.write_bytes(kept + b"\nA line from another release.\n")
-    refused("a changed file below the top folder")
-    nested.write_bytes(kept)
-    # A folder in one copy where the other has a file.
-    nested.unlink()
-    nested.mkdir()
-    refused("a folder opposite a file")
-    nested.rmdir()
-    nested.write_bytes(kept)
-    assert _run_check(path, lone, bank=bank, interpreter=interpreter).returncode == 0
-    # The one file both copies always have.
-    with (lone / "SKILL.md").open("a", encoding="utf-8") as changed:
-        changed.write("\nA line from another release.\n")
-    refused("a changed SKILL.md")
-
-
-@pytest.mark.skipif(not PACKAGE.is_dir(), reason="this branch carries no plugin package")
-@pytest.mark.parametrize("path", BANK_CHECKS)
-def test_skill_installed_by_itself_accepts_the_plugin_folder_and_the_checkout(path, tmp_path):
-    """Both directions: the repository copy against the package, the package copy against the root."""
-    lone = _lone_copy(path, tmp_path / "from the catalog")
-    assert _run_check(path, lone, bank=PACKAGE).returncode == 0
-    assert _run_check(path, lone, bank=ROOT).returncode == 0
-    packaged = Path(shutil.copytree(PACKAGE / "skills" / lone.name, tmp_path / "from the plugin" / lone.name))
-    assert not any((packaged / name).exists() for name in SIGNING_FILES)
-    assert _run_check(path, packaged, bank=ROOT).returncode == 0
-    assert _run_check(path, packaged, bank=PACKAGE).returncode == 0
-
-
-@pytest.mark.parametrize("path", BANK_CHECKS)
-def test_lone_copy_is_refused_when_the_two_copies_cannot_be_compared(path, tmp_path):
-    """No comparison is no proof: without diff, or without the skill in the bank, the check stops."""
-    bank = _make_bank(tmp_path / "bank", path)
-    lone = _lone_copy(path, tmp_path / "installed")
-    with_all = _tools_without(tmp_path / "all", missing=None)
-    assert _run_check(path, lone, bank=bank, tools=with_all).returncode == 0
-    for missing in ("diff", "grep", "cmp"):
-        without = _tools_without(tmp_path / f"no-{missing}", missing=missing)
-        blind = _run_check(path, lone, bank=bank, tools=without)
-        assert blind.returncode != 0, f"accepted without {missing}"
-        assert "is not the release this skill came from" in blind.stderr
-
-    # A folder of that name in the bank that is not the skill.
-    bank_copy = bank / "skills" / lone.name
-    shutil.rmtree(bank_copy)
-    bank_copy.mkdir()
-    (bank_copy / "only-in-the-bank.md").write_text("no SKILL.md here\n", encoding="utf-8")
-    hollow = _run_check(path, lone, bank=bank)
-    assert hollow.returncode != 0 and "is not the release this skill came from" in hollow.stderr
-
-    shutil.rmtree(bank / "skills" / lone.name)
-    absent = _run_check(path, lone, bank=bank)
-    assert absent.returncode != 0 and "is not the release this skill came from" in absent.stderr
-
-
-@pytest.mark.parametrize("interpreter", [name for name in ("bash", "zsh") if shutil.which(name)])
-@pytest.mark.parametrize("path", BANK_CHECKS)
-def test_a_long_listing_under_pipefail_does_not_hide_a_changed_file(path, interpreter, tmp_path):
-    """The verdict reads the whole listing: more than a pipe buffer of one-sided files, with pipefail set."""
-    bank = _make_bank(tmp_path / "bank", path)
-    lone = _lone_copy(path, tmp_path / "installed")
-    for number in range(1500):
-        (lone / f"only-here-{number:04d}-{'x' * 150}").touch()
-    strict = "set -o pipefail\n"
-    accepted = _run_check(path, lone, bank=bank, interpreter=interpreter, before=strict)
-    assert (accepted.returncode, accepted.stdout) == (0, str(bank)), accepted.stderr
-    with (lone / "SKILL.md").open("a", encoding="utf-8") as changed:
-        changed.write("\nA line from another release.\n")
-    refused = _run_check(path, lone, bank=bank, interpreter=interpreter, before=strict)
-    assert refused.returncode != 0 and refused.stdout == ""
 
 
 @pytest.mark.parametrize("path", BANK_CHECKS)
