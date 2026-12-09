@@ -239,11 +239,10 @@ which stays the plugin that the marketplace files of this repository install:
 | Other content | The whole repository | The three host `plugin.json` manifests, the icon and logo they name, `AGENTS.md`, `versions.yaml`, `LICENSE`, `catalog/`, `evals/`, the helper scripts and templates that skills call, and a `README.md` of its own |
 
 A clone made while skills sat in layer folders keeps a layer folder for as long
-as it holds files git does not track, and `scripts/skill_layers.py` reads a
-layer folder that exists in place of `catalog/skill-layers.json`. See "After
-pulling the flat layout into an older clone" in
-[`CONTRIBUTING.md`](../CONTRIBUTING.md); `scripts/validate-skills.sh` check 1c
-and the session-start hook report such a folder.
+as it holds files git does not track. `scripts/skill_layers.py` does not read
+it, because `catalog/skill-layers.json` decides when it exists, and
+`scripts/validate-skills.sh` check 1c reports it. See "After pulling the flat
+layout into an older clone" in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 Two kinds of file in the folder have no file at the same path in the
 repository:

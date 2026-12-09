@@ -100,6 +100,44 @@ def test_layer_lookup_answers_from_the_flat_repository_and_from_the_package():
         assert skill_layers.layer_file(bank, "models", manifest).is_file()
 
 
+def _layers_file(bank, **members):
+    layers = {layer: members.get(layer, []) for layer in skill_layers.LAYERS}
+    path = bank / "catalog" / "skill-layers.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"schema_version": 1, "layers": layers}), encoding="utf-8")
+
+
+def test_membership_file_decides_also_when_a_layer_folder_was_left_behind(tmp_path):
+    """An older clone keeps skills/<layer>/ while it holds files git does not track."""
+    bank = tmp_path / "bank"
+    _layers_file(bank, models=["tao-m"], data=["tao-d"])
+    for name in ("tao-m", "tao-d"):
+        (bank / "skills" / name).mkdir(parents=True)
+    leftover = bank / "skills" / "models" / "tao-old" / "scripts" / "__pycache__"
+    leftover.mkdir(parents=True)
+    (leftover / "x.pyc").write_bytes(b"left behind")
+    assert skill_layers.layer_skill_dirs(bank, "models") == [bank / "skills" / "tao-m"]
+    assert skill_layers.layer_skill_dirs(bank, "data") == [bank / "skills" / "tao-d"]
+    assert skill_layers.layer_skill_dirs(bank, "core") == []
+    assert skill_layers.layer_root(bank, "models") == bank / "skills"
+    assert skill_layers.skill_dir(bank, "models", "tao-m") == bank / "skills" / "tao-m"
+    assert not skill_layers.skill_dir(bank, "models", "tao-d").exists()
+    assert skill_layers.layer_file(bank, "models", "x.json") == bank / "catalog" / "x.json"
+
+
+def test_a_checkout_of_an_earlier_release_is_read_by_its_layer_folders(tmp_path):
+    """No membership file: the layer is the folder, as it was before the flat layout."""
+    bank = tmp_path / "earlier"
+    (bank / "skills" / "models" / "tao-m").mkdir(parents=True)
+    (bank / "skills" / "models" / "x.json").write_text("{}", encoding="utf-8")
+    assert skill_layers.load_membership(bank) is None
+    assert skill_layers.layer_skill_dirs(bank, "models") == [bank / "skills" / "models" / "tao-m"]
+    assert skill_layers.layer_skill_dirs(bank, "data") == []
+    assert skill_layers.layer_root(bank, "models") == bank / "skills" / "models"
+    assert skill_layers.skill_dir(bank, "models", "tao-m") == bank / "skills" / "models" / "tao-m"
+    assert skill_layers.layer_file(bank, "models", "x.json") == bank / "skills" / "models" / "x.json"
+
+
 @pytest.mark.parametrize("script", ["list_tao_models.py", "list_automl_support.py"])
 def test_listing_scripts_answer_from_the_package_as_from_the_repository(script):
     answers = []
@@ -119,8 +157,8 @@ LAYER_FOLDER = re.compile(
 # Shipped text that names one all the same: file -> why.
 LAYER_FOLDER_ALLOWED = {
     "scripts/skill_layers.py":
-        "docstrings that describe the layer folders of earlier releases, which the module "
-        "still reads when they exist",
+        "docstring that describes the layer folders of earlier releases, which the module "
+        "still reads in a checkout that has no membership file",
 }
 
 
