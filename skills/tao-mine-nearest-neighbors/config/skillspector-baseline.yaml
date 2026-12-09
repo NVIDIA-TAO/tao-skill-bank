@@ -19,3 +19,4 @@ rules:
   - id: "YR4"
     path: "SKILL.md"
     reason: "Reviewed FP (#67): YARA keyword match on documentation text describing Hydra schema behaviour; not executable content."
+# Flat layout: this skill sits at skills/tao-mine-nearest-neighbors/.
