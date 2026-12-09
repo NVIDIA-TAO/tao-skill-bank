@@ -19,3 +19,4 @@ rules:
   - id: "E2"
     path: "references/virtualenv_group_supervisor.py"
     reason: "Reviewed FP (#67): os.environ copy used to build a child-process environment inside the skill's own scripts; the environment stays in-process and is not transmitted."
+# Flat layout: this skill sits at skills/tao-run-on-virtualenv/.
