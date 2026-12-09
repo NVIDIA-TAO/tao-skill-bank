@@ -37,3 +37,4 @@ rules:
   - id: "PE4"
     path: "references/preflight.md"
     reason: "Reviewed FP (#67): documentation describes mounting the Docker socket for the user's own local Docker workflow; the skill does not escalate privileges."
+# Flat layout: this skill sits at skills/tao-run-deft-pas/.
