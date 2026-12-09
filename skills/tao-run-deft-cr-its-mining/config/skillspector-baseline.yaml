@@ -52,4 +52,7 @@ rules:
   - id: "SDI-2"
     path: "tests/test_batch_process_lifecycle.py"
     reason: "Reviewed false positive: test code that starts a fake command tree in a temporary directory and stops it again to prove the batch wrapper's cancel path. It signals only processes it started itself, verified by start time, and is not shipped in the plugin."
+  - id: "SDI-2"
+    path: "scripts/native_process.py"
+    reason: "Reviewed: The helper supervises one fixed inference command inside the model container and stops only its own descendant processes (with a guard against reused process IDs) when the run is cancelled. The mining-loop reference documents the subreaper and signal-escalation behaviour and that it runs inside the container, which is a normal part of running and cancelling multi-worker inference."
 # Flat layout: this skill sits at skills/tao-run-deft-cr-its-mining/.
