@@ -31,4 +31,7 @@ rules:
   - id: "SDI-1"
     path: "cards/20-launch-recs.md"
     reason: "Reviewed, accepted for this release and raised with the skill owner: The card launches the search without the user confirmation that the skill's own instructions require for every run, and writes a review file labelled pre-approved, with fixed dataset row counts, that no person has seen or approved. The card pack's own README does not tell the operator that starting the driver stands in for that approval."
+  - id: "SDI-4"
+    path: "eval.config"
+    reason: "Reviewed: same text as the SDI-1 and SSD-1 rules for this file. eval.config is the prompt of the repository's unattended live evaluation, where nobody can answer the launch review, so it tells the test agent to print the review and continue. The plugin package does not ship the file, and SKILL.md keeps the user confirmation for every run. Accepted for this release and recorded for the skill owner to fix: the repository describes the file only as an evaluation config and does not mention the automatic approval."
 # Flat layout: this skill sits at skills/tao-run-automl/.

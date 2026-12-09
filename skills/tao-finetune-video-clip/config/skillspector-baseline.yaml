@@ -22,4 +22,7 @@ rules:
   - id: "SQP-2"
     path: "references/spec_template_export.yaml"
     reason: "Reviewed FP: The value is the toolkit's public placeholder for a required spec field in a starter template, not a secret; it protects nothing in this workflow because the checkpoint and the exported ONNX file are unencrypted. Real credentials are handled separately and documented in the skill's Credentials section."
+  - id: "SQP-2"
+    path: "references/spec_template_inference.yaml"
+    reason: "Reviewed: the value is the toolkit's public placeholder for a required spec field in a starter template, not a secret, the same as in the export template. Accepted for this release and recorded for the skill owner to fix: the skill does not tell the user that the value is a placeholder."
 # Flat layout: this skill sits at skills/tao-finetune-video-clip/.
