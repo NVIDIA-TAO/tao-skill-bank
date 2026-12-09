@@ -38,3 +38,4 @@ rules:
   - id: "TM2"
     path: "references/docker-patterns.md"
     reason: "Reviewed FP (#67): documented container usage, not tool poisoning."
+# Flat layout: this skill sits at skills/tao-port-huggingface-model/.

@@ -16,3 +16,4 @@ rules:
   - id: "OH1"
     path: "scripts/tests/test_admit_deft_od_aoi_coco.py"
     reason: "Reviewed FP (#67): test harness runs the skill's own script via subprocess with harness-controlled arguments and asserts on its output; no untrusted output is forwarded."
+# Flat layout: this skill sits at skills/tao-run-deft-od-aoi/.
