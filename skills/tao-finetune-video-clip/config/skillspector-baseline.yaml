@@ -16,4 +16,7 @@ rules:
   - id: "PE5"
     path: "eval.config"
     reason: "Reviewed FP (#67): documented container runtime flag in a usage example; required for GPU/dataloader workloads and not a privilege escalation performed by the skill."
+  - id: "TP4"
+    path: "SKILL.md"
+    reason: "Reviewed FP: the scanner compares the description with one bundled file at a time. The description covers InternVideo2-CLIP train, evaluate, inference, export and TensorRT deployment, which run in the two pinned TAO containers. Each of the six findings points at one documented snippet in SKILL.md or references/tao-deploy-video-clip.md (the image pull, the host preflight checks, the environment setup, the Docker options and the command list), so they report that a snippet is narrower than the description, not behaviour the skill hides."
 # Flat layout: this skill sits at skills/tao-finetune-video-clip/.
