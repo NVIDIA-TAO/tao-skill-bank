@@ -10,3 +10,4 @@ rules:
   - id: "LP1"
     path: "scripts/prepare_vlm_bcq_spec.py"
     reason: "Reviewed FP (#67): MCP least-privilege rule applied to a non-MCP skill. The TAO skill schema declares tooling via allowed-tools and has no permissions field, so the capability cannot be declared."
+# Flat layout: this skill sits at skills/tao-analyze-gaps-vlm-bcq/.

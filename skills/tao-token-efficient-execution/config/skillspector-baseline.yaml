@@ -22,3 +22,4 @@ rules:
   - id: "SQP-2"
     path: "templates/driver.template.sh"
     reason: "Reviewed (#67): the driver intentionally launches headless Claude Code batch sessions with --permission-mode auto for unattended execution, as the skill documents; operator opt-in. Flagged to the skill owner as a design review item; not hidden behaviour."
+# Flat layout: this skill sits at skills/tao-token-efficient-execution/.

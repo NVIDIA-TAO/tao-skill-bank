@@ -40,3 +40,4 @@ rules:
   - id: "SDI-2"
     path: "hooks/rca-package.sh"
     reason: "Reviewed (#67): the RCA packaging hook copies config and transcript into the user's own workspace output directory for reproducibility; there is no network egress. Raised with the skill owner to drop settings.local.json from the bundle."
+# Flat layout: this skill sits at skills/tao-analyze-gaps-visual-changenet/.
