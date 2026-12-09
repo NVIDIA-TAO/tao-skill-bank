@@ -1,22 +1,26 @@
 # Skill Benchmark: tao-finetune-video-clip
 
-> ❌ **Overall verdict: FAIL — Publication blocked**
+> ✅ **Overall verdict: PASS — Recommended for publication**
 
-The skill should be reviewed before publication. Address the blocking findings below, then rerun Skill Evaluator.
+## Publication Recommendation
+
+Recommended for publication based on the completed evaluation evidence in this report.
 
 ## Evaluation Metadata
 
 - Skill: `tao-finetune-video-clip`
-- Validation status: `failed`
+- Validation status: `passed`
 - Evaluation date: 2026-12-09
 - Evaluator version: `1.6.15`
 - Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 3 evaluation tasks (3 positive)
-- Dataset digest: `sha256:6ac4ce09806eab00c582e91cbe6e6bf97f7d4137548fa486d2ebcb38a6badcac` (skill-evaluator-dataset-snapshot/1)
+- Dataset digest: `sha256:1d4a45cf80e9adb5c88a6a983e1c738abf0f75ade964fe7a21270d3e7124b1cf` (skill-evaluator-dataset-snapshot/1)
 - Attempts per task: 1
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- Tier 3 run ID: `20261209_185936_289_989da20ba2f9`
+- Source digest: `sha256:ceaf1e9c852b39203d9a58b0ee477d4c590538154f679d53169850e05421b47a` (skill-evaluator-source-tree/2)
 - To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
@@ -49,12 +53,12 @@ The three-tier evaluation checks whether the skill:
 
 | Measure | Codex (Baseline → Skill Uplift) |
 |---|---:|
-| Overall | 84.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Overall | 95.5% — baseline ran, but no comparable score was available; uplift unavailable |
 | Security | 100.0% → 100.0% (±0.0 points) |
-| Correctness | 20.0% → 100.0% (+80.0 points) |
-| Discoverability | 83.3% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 9.5% → 46.7% (+37.2 points) |
-| Efficiency | 93.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Correctness | 26.7% → 100.0% (+73.3 points) |
+| Discoverability | 86.7% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 9.5% → 96.7% (+87.2 points) |
+| Efficiency | 94.2% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
@@ -67,7 +71,7 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 92.3% → 87.7% (-4.6 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 92.9% → 88.4% (-4.5 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -75,11 +79,11 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| codex | All cases | 380,582 | 236,262 | +144,320 | +61.08% | skill 3/3; base 3/3 |
-| codex | tao-finetune-video-clip-basic | 101,127 | 91,329 | +9,798 | +10.73% | skill 1/1; base 1/1 |
-| codex | tao-finetune-video-clip-evaluate-metrics-mode | 153,982 | 71,658 | +82,324 | +114.88% | skill 1/1; base 1/1 |
-| codex | tao-finetune-video-clip-tensorrt-deploy | 125,473 | 73,275 | +52,198 | +71.24% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 380,582 | 236,262 | +144,320 | +61.08% | skill 3/3; base 3/3 |
+| codex | All cases | 377,222 | 199,217 | +178,005 | +89.35% | skill 3/3; base 3/3 |
+| codex | tao-finetune-video-clip-basic | 122,294 | 55,612 | +66,682 | +119.91% | skill 1/1; base 1/1 |
+| codex | tao-finetune-video-clip-evaluate-metrics-mode | 181,666 | 71,084 | +110,582 | +155.57% | skill 1/1; base 1/1 |
+| codex | tao-finetune-video-clip-tensorrt-deploy | 73,262 | 72,521 | +741 | +1.02% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 377,222 | 199,217 | +178,005 | +89.35% | skill 3/3; base 3/3 |
 
 Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
@@ -87,21 +91,23 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 37 finding(s) |
-| Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
-| Tier 3 | Live agent evaluation | **FAILED** | 1 validator(s); 0 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 42 finding(s) |
+| Tier 2 | Semantic deduplication | **PASSED WITH OBSERVATIONS** | 2 validator(s); 1 finding(s) |
+| Tier 3 | Live agent evaluation | **PASS** | 1 agent(s); 3 task(s) |
 
 ## Findings and Observations
 
 <details>
 <summary>Show detailed findings and successful checks</summary>
 
+- **HIGH** DUPLICATE/duplicate: Duplicate content found within SKILL.md:
+  "## Quick Start (local Docker)" in SKILL.md (lines 19-23)
+  vs "## Quick Start (local Docker)" in SKILL.md (lines 47-67) (`SKILL.md:19`)
 - **MEDIUM** QUALITY/quality_correctness: SKILL_SPEC recommended field missing: 'metadata.tags' (`skills/tao-finetune-video-clip/SKILL.md`)
 - **MEDIUM** SCHEMA/frontmatter_field_placement: Root field 'tags' is ignored; use 'metadata.tags' (`skills/tao-finetune-video-clip/SKILL.md`)
 - **MEDIUM** SCHEMA/body_recommended_section: Missing recommended section: '## Instructions' (`skills/tao-finetune-video-clip/SKILL.md`)
 - **MEDIUM** SCHEMA/body_recommended_section: Missing recommended section: '## Examples' (`skills/tao-finetune-video-clip/SKILL.md`)
-- **MEDIUM** SECURITY/skillspector_execution_failure: skillspector scan did not execute reliably (agent-control analysis limitation): SKILL.md [semantic_runtime; semantic_runtime_incomplete]: Requested semantic analysis did not produce complete per-source runtime telemetry.; SKILL.md [static; static_parse_limit; analyzers=static_patterns_tool_misuse]: A security-relevant expression could not be fully resolved by the bounded static parser. Full inspection depends on information available only when this code runs. Check: command string runtime; location: reported source range; unchecked scope: command string. Relevant parser input not fully checked.; eval.config [static; static_parse_limit; analyzers=static_patterns_tool_misuse]: A security-relevant expression could not be fully resolved by the bounded static parser. Full inspection depends on information available only when this code runs. Check: runtime command identity; location: reported source range; unchecked scope: command arguments. Relevant parser input not fully checked.; and 1 more (`.`)
-- 32 additional finding(s) are available in the full evaluation artifacts.
+- 38 additional finding(s) are available in the full evaluation artifacts.
 
 </details>
 
