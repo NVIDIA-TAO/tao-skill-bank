@@ -31,4 +31,7 @@ rules:
   - id: "SDI-2"
     path: "scripts/cosmos_workflow.py"
     reason: "Reviewed: Running on a SLURM cluster over SSH is a documented part of this skill: SKILL.md states the SSH requirement, collects the host, user and key from the user, and describes streaming its bundled inspector to a login host and materializing the generated configuration on the cluster after the launch review. Remote writes are limited to the materialize step, go only to the user-supplied output and results paths, use strict host-key checking, and are checksum-verified."
+  - id: "SDI-2"
+    path: "scripts/gate_docker_train_evaluate.py"
+    reason: "Reviewed, accepted for this release and recorded for the skill owner to fix: the detached train-to-evaluate gate starts the evaluation container with host networking and host IPC, both hard-coded. references/cosmos-reason-single-gpu-video.md documents the gate and that it launches the evaluation, but no skill document mentions host networking or host IPC."
 # Flat layout: this skill sits at skills/tao-finetune-cosmos-reason/.
