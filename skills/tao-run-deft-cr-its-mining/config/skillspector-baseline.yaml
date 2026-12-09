@@ -34,3 +34,4 @@ rules:
   - id: "TP4"
     path: "SKILL.md"
     reason: "Reviewed FP (#67): the bundled scripts prepare the Cosmos-Reason checkpoint and batch inputs for the documented ITS mining workflow; behaviour matches the description, no hidden tooling."
+# Flat layout: this skill sits at skills/tao-run-deft-cr-its-mining/.

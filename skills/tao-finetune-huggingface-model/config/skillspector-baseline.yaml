@@ -64,3 +64,4 @@ rules:
   - id: "SQP-2"
     path: "references/compat-workarounds.md"
     reason: "Reviewed FP (#67): documented HuggingFace probe snippet with an explicit trust_remote_code warning; eval-fixture cleanup is scoped to the eval's own workspace."
+# Flat layout: this skill sits at skills/tao-finetune-huggingface-model/.
