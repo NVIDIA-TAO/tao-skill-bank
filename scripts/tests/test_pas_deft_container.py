@@ -49,7 +49,7 @@ def test_pas_workflow_and_package_names_are_canonical():
     )
     assert PasDeftConfig.__name__ == "PasDeftConfig"
     assert "./skills/tao-run-deft-pas" in marketplace
-    assert "./skills/applications/tao-run-deft-iaa" not in marketplace
+    assert "tao-run-deft-iaa" not in marketplace
 
 
 def test_metric_contract_uses_the_pas_evaluator_filenames():

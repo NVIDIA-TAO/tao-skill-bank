@@ -91,3 +91,34 @@ def test_pas_change_rejects_manifest_version_drift(tmp_path):
     drifted = _check(tmp_path)
     assert drifted.returncode == 1
     assert "versions disagree" in drifted.stderr
+
+
+def test_signing_files_tests_and_eval_configs_need_no_new_version(tmp_path):
+    """Only what the plugin ships is behind the cache key; a signing run changes none of it."""
+    _run(tmp_path, "git", "init", "-q")
+    _run(tmp_path, "git", "config", "user.email", "pas-test@nvidia.com")
+    _run(tmp_path, "git", "config", "user.name", "PAS Test")
+    _write_manifests(tmp_path, "0.1.13")
+    skill = tmp_path / "skills/tao-run-deft-pas"
+    repository_only = (
+        "skill.oms.sig", "BENCHMARK.md", "skill-card.md", "eval.config",
+        "config/skillspector-baseline.yaml", "tests/test_pas.py",
+    )
+    for relative in ("SKILL.md", "scripts/run.py", *repository_only):
+        (skill / relative).parent.mkdir(parents=True, exist_ok=True)
+        (skill / relative).write_text("version one\n", encoding="utf-8")
+    _run(tmp_path, "git", "add", ".")
+    _run(tmp_path, "git", "commit", "-qm", "base")
+
+    for relative in repository_only:
+        (skill / relative).write_text("version two\n", encoding="utf-8")
+    (skill / "tao-run-deft-pas-review-needed.md").write_text("new\n", encoding="utf-8")
+    signed = _check(tmp_path)
+    assert signed.returncode == 0, signed.stderr
+    assert "no shipped PAS skill changes" in signed.stdout
+
+    (skill / "scripts/run.py").write_text("version two\n", encoding="utf-8")
+    shipped = _check(tmp_path)
+    assert shipped.returncode == 1
+    assert "skills/tao-run-deft-pas/scripts/run.py" in shipped.stderr
+    assert "skill.oms.sig" not in shipped.stderr

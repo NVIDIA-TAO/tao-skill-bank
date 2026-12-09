@@ -164,6 +164,32 @@ def test_standalone_check_rejects_bank_with_another_copy_of_the_skill(path, tmp_
 
 
 @pytest.mark.parametrize("path", BANK_CHECKS)
+def test_exported_bank_wins_over_the_bank_around_the_skill_when_it_is_the_same_release(path, tmp_path):
+    """A skill inside one bank, with the variable naming another: same plugin.json or stop."""
+    around = _make_bank(tmp_path / "around", path)
+    named = _make_bank(tmp_path / "named", path)
+    inside = around / "skills" / _skill_dir(path).name
+    same = _run_check(path, inside, bank=named)
+    assert (same.returncode, same.stdout) == (0, str(named))
+    (named / "plugin.json").write_text('{"name": "nvidia-tao-toolkit", "version": "9.9.9"}\n')
+    other = _run_check(path, inside, bank=named)
+    assert other.returncode != 0 and other.stdout == ""
+    assert "is not the release this skill came from" in other.stderr
+
+
+@pytest.mark.parametrize("path", BANK_CHECKS)
+def test_skill_folder_that_is_a_link_into_a_bank_finds_that_bank(path, tmp_path):
+    """Some hosts link a skill folder into the plugin; the bank is where the link leads."""
+    bank = _make_bank(tmp_path / "bank", path)
+    name = _skill_dir(path).name
+    link = tmp_path / "home" / ".agents" / "skills" / name
+    link.parent.mkdir(parents=True)
+    link.symlink_to(bank / "skills" / name, target_is_directory=True)
+    result = _run_check(path, link)
+    assert (result.returncode, result.stdout) == (0, str(bank.resolve()))
+
+
+@pytest.mark.parametrize("path", BANK_CHECKS)
 def test_standalone_check_stops_until_the_skill_folder_is_filled_in(path):
     """Run as printed the check stops, also when the variable names a good bank."""
     result = subprocess.run(

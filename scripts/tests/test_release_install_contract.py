@@ -220,9 +220,9 @@ def test_codex_manifest_skills_root_covers_every_skill_on_disk():
     """The README promises Codex parity with Claude Code; the manifest must deliver it.
 
     Codex loads only what sits under the single ``skills`` root in
-    ``.codex-plugin/plugin.json`` — it recurses, so one root is enough, but that
-    root has to contain every ``SKILL.md`` in the bank. Pointing it at
-    ``./skills/core/`` exposed 4 skills of 76.
+    ``.codex-plugin/plugin.json``, so that root has to contain every
+    ``SKILL.md`` in the bank. Pointing it at one layer folder, when layers were
+    folders, exposed 4 skills of 76.
     """
     codex_manifest = json.loads(
         (REPO_ROOT / ".codex-plugin/plugin.json").read_text()
@@ -371,7 +371,8 @@ def test_readme_tree_draws_the_flat_layout_without_skill_counts():
 def test_readme_names_no_layer_folder():
     """Every skill path in the README is ``skills/<skill>/``; no layer folder is left."""
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    layered = re.findall(r"skills/(?:%s)(?![\w-])[^\s`)]*" % "|".join(LAYERS), readme)
+    layered = re.findall(
+        r"skills/(?:%s|<layer>|\{[^}]*\})(?![\w-])[^\s`)]*" % "|".join(LAYERS), readme)
     assert not layered, f"README names layer folders that do not exist: {layered}"
     # Each skill folder that the README names is there.
     named = set(re.findall(r"(?<![\w./-])skills/(tao-[a-z0-9-]+)", readme))

@@ -12,6 +12,7 @@ its own tests in test_plugin_eval_suite.py.
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -110,6 +111,39 @@ def test_listing_scripts_answer_from_the_package_as_from_the_repository(script):
         )
         answers.append(json.loads(result.stdout))
     assert answers[0] == answers[1]
+
+
+# A path into a layer folder, by name or as the placeholder docs used for one.
+LAYER_FOLDER = re.compile(
+    r"(?<![\w-])skills/(?:%s|<layer>)(?![\w-])" % "|".join(skill_layers.LAYERS))
+# Shipped text that names one all the same: file -> why.
+LAYER_FOLDER_ALLOWED = {
+    "scripts/skill_layers.py":
+        "docstrings that describe the layer folders of earlier releases, which the module "
+        "still reads when they exist",
+}
+
+
+def test_no_shipped_text_points_into_a_layer_folder(real_plan):
+    """The repository's files are the shipped files, so a stale path would ship as it is."""
+    named = {}
+    for path, kept_at in real_plan.files.items():
+        try:
+            text = (REPO_ROOT / kept_at).read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        found = sorted(set(LAYER_FOLDER.findall(text)))
+        if found:
+            named[path] = found
+    assert set(named) == set(LAYER_FOLDER_ALLOWED), named
+
+
+def test_agent_guidance_names_only_paths_that_exist():
+    text = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    paths = set(re.findall(r"`((?:skills|scripts|catalog|templates)/[\w./-]+)`", text))
+    assert len(paths) >= 3, paths
+    for bank in (REPO_ROOT, PACKAGE):
+        assert not sorted(path for path in paths if not (bank / path).exists())
 
 
 # ─────────────────────────────── what is left out ───────────────────────────────
@@ -563,3 +597,51 @@ def test_a_first_copy_goes_into_a_folder_that_holds_only_junk(source, tmp_path):
     _write(out / ".DS_Store", "junk\n")
     builder.write(package, out)
     assert builder.check(package, out) == [] and not (out / ".DS_Store").exists()
+
+
+# ───────────────────── the commands a shipped document prints ─────────────────────
+IDENTITY_SECTION = "## Optional: agent identity for Codex and Cursor"
+BEGIN_MARKER = "<!-- BEGIN nvidia-tao-toolkit agent identity"
+PLACEHOLDER = "<this-skill-folder>"
+
+
+def _bash(script, cwd, home, bank=None):
+    env = {key: value for key, value in os.environ.items() if key != "TAO_SKILL_BANK_PATH"}
+    env.update(HOME=str(home), PYTHONDONTWRITEBYTECODE="1")
+    if bank is not None:
+        env["TAO_SKILL_BANK_PATH"] = str(bank)
+    return subprocess.run(["bash", "-c", script], cwd=cwd, env=env, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("bank", [REPO_ROOT, PACKAGE], ids=["repository", "package"])
+def test_setup_skill_adds_and_removes_the_identity_as_its_commands_say(bank, tmp_path):
+    """The bash block under the identity heading of tao-setup, run the three ways a reader runs it."""
+    section = (bank / "skills/tao-setup/SKILL.md").read_text(encoding="utf-8").split(IDENTITY_SECTION, 1)[1]
+    commands = re.search(r"```bash\n(.*?)```", section, re.S).group(1)
+    assert commands.count(PLACEHOLDER) == 1
+    home, project = tmp_path / "home", tmp_path / "project"
+    home.mkdir()
+    project.mkdir()
+
+    # Not filled in and no variable exported: the block stops and writes nothing.
+    unfilled = _bash(commands, project, home)
+    assert unfilled.returncode == 1
+    assert "Set TAO_SKILL_BANK_PATH to the plugin folder first" in unfilled.stderr
+    assert list(project.iterdir()) == []
+
+    # The reader fills in the folder of the skill: the helper is two levels above it.
+    added = _bash(commands.replace(PLACEHOLDER, str(bank / "skills" / "tao-setup")), project, home)
+    assert added.returncode == 0, added.stderr
+    written = (project / "AGENTS.md").read_text(encoding="utf-8")
+    assert written.startswith(BEGIN_MARKER)
+
+    # An exported variable wins, and the block needs no editing then.
+    hooked = _bash(commands, project, home, bank=bank)
+    assert hooked.returncode == 0 and "Nothing to do" in hooked.stdout, hooked.stderr
+    assert (project / "AGENTS.md").read_text(encoding="utf-8") == written
+
+    # "remove" in place of "add", as the text after the block says.
+    removal = commands.replace('"$helper" add', '"$helper" remove')
+    assert removal != commands
+    assert _bash(removal, project, home, bank=bank).returncode == 0
+    assert list(project.iterdir()) == [] and list(home.iterdir()) == []

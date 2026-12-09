@@ -547,6 +547,20 @@ Warnings (printed but don't fail CI):
 
 CI runs the same script — fix errors before opening a PR; address warnings opportunistically.
 
+On a branch that carries the plugin package, `plugins/nvidia-tao-toolkit/`, CI
+also requires the package to equal the repository:
+
+```bash
+python3 scripts/build_plugin_package.py --check
+```
+
+A new skill, or a change to any file the package ships, is copied into the
+package in the same pull request with `python3 scripts/build_plugin_package.py --force`.
+The forced copy removes `plugin.oms.sig`, which is expected: the folder is
+verified and signed again. See "Plugin package for verification" in
+[`maintenance.md`](maintenance.md), which also says when to raise the plugin
+version.
+
 ## 9. Test locally
 
 Use the applicable local plugin/runtime command for the target environment and
@@ -570,6 +584,7 @@ Start a session, ask the agent to exercise the skill. Verify the agent reads it,
 - [ ] Added to the marketplace manifest under the right plugin(s), when the packaging surface requires it.
 - [ ] No mirrored copy or symlink of the skill added under `skills/`, and no second layer entry for it.
 - [ ] `scripts/validate-skills.sh` passes (no errors; warnings are informational).
+- [ ] On a branch that carries `plugins/nvidia-tao-toolkit/`: `python3 scripts/build_plugin_package.py --check` passes (the skill is copied into the package in the same pull request).
 - [ ] Tested locally with the applicable plugin/runtime harness.
 
 ## Common pitfalls

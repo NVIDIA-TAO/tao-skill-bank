@@ -159,7 +159,7 @@ codex plugin add nvidia-tao-toolkit@tao-skill-bank   # tao-skill-bank@tao-local-
 
 **2. Load the agent identity (`AGENTS.md`).** The plugin install does **not** load [`AGENTS.md`](AGENTS.md): Codex reads `AGENTS.md` from the project you work in (from the project root down to the working directory) and from `~/.codex`, not from an installed plugin. Pick one:
 
-- **Inside a clone**: `git clone` this repo and launch `codex` from inside the clone. Codex loads `AGENTS.md` from the project root per the [agents.md](https://agents.md/) cross-runtime spec.
+- **Inside a clone**: `git clone` this repo and launch `codex` from inside the clone. (An older clone that is updated to this layout needs one cleanup, see "After pulling the flat layout into an older clone" in [`CONTRIBUTING.md`](CONTRIBUTING.md).) Codex loads `AGENTS.md` from the project root per the [agents.md](https://agents.md/) cross-runtime spec.
 - **In your own project** (a block in the project's `AGENTS.md`): run the helper that ships with the plugin from inside the project.
 
   ```bash
@@ -388,7 +388,7 @@ In brief:
 4. Add `evals/evals.json` (required for Tier-3 signing — see [`docs/skill-requirements.md`](docs/skill-requirements.md) § 2.3). `eval.config` is optional and only needed if you want live-execution coverage.
 5. Add the skill path to [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) under `nvidia-tao-toolkit` and its `tao-skills` alias, and to [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json). Codex finds every `skills/<skill>/` folder itself.
 6. Do not add a mirror of the skill under `skills/` or a second entry for it under the `core` layer; the core helper skills route to the canonical skill folders.
-7. Validate with `scripts/validate-skills.sh` before submitting a PR.
+7. Validate with `scripts/validate-skills.sh` before submitting a PR. On a branch that carries the plugin package, also run `python3 scripts/build_plugin_package.py --check`: a new skill, or a change to a file the package ships, is copied into `plugins/nvidia-tao-toolkit/` in the same PR (see [`docs/maintenance.md`](docs/maintenance.md), "Plugin package for verification").
 
 ## Repository structure
 

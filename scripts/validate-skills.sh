@@ -61,9 +61,9 @@ errors=0
 ok()  { echo "  OK: $*"; }
 
 # ─── scope: per-skill checks validate only the skills this branch changed ─────
-# Per-skill checks (1c, 2, 3, 3b, 3c, 4, 5, 5b, 6, 7) run only on the skills
+# Per-skill checks (2, 3, 3b, 3c, 4, 5, 5b, 6, 7) run only on the skills
 # changed vs the base ref, so an unrelated skill's pre-existing issue can't fail
-# your PR and a failure maps to what you touched. Repo-wide checks (1, 1a, 1b, 1d, 1e)
+# your PR and a failure maps to what you touched. Repo-wide checks (1, 1a, 1b, 1c, 1d, 1e)
 # always run whole-tree. Falls back to whole-tree when no base ref is available
 # (a local full run) or when invoked with --all.
 #   Base ref: $VALIDATE_BASE_REF, else auto-detect origin/main.
@@ -162,15 +162,20 @@ PY
 # ─── 1c. no asset-only skill directories ────────────────────────────────────
 echo
 echo "=== 1c. every skill directory has a SKILL.md ==="
+# Whole tree in every scope: a folder without SKILL.md is rarely part of the
+# change that left it behind, and an old layer folder (skills/models/ ...) hides
+# its whole layer from scripts/skill_layers.py for as long as it exists.
 orphans="$(find skills -mindepth 1 -maxdepth 1 -type d '!' -exec test -f '{}/SKILL.md' ';' -print | sort || true)"
-if [ "$SCOPE_CHANGED" = 1 ] && [ -n "$orphans" ]; then
-  orphans="$(printf '%s\n' "$orphans" | grep -Fxf <(printf '%s\n' "$CHANGED_SKILL_DIRS") || true)"
-fi
 if [ -n "$orphans" ]; then
   orphan_errors=0
   while IFS= read -r path; do
     [ -z "$path" ] && continue
-    echo "ERROR: $path — skill directory without SKILL.md. Skills sit directly under skills/ (skills/<skill>/SKILL.md); there are no layer folders. Assets left behind by a rename are invisible to every other check and never ship; move them into the renamed skill or delete the directory." >&2
+    case "${path#skills/}" in
+      applications|core|data|models|platform)
+        echo "ERROR: $path — a layer folder left over from the old layout (skills/<layer>/<skill>/). Git keeps it when it still holds files git does not track, such as __pycache__ or a .venv, and while it exists the helper scripts under scripts/ find no skill of that layer. List what is in it with: git status --short --ignored $path ; move anything you want to keep to skills/<skill>/, then delete the folder." >&2 ;;
+      *)
+        echo "ERROR: $path — skill directory without SKILL.md. Skills sit directly under skills/ (skills/<skill>/SKILL.md); there are no layer folders. Assets left behind by a rename are invisible to every other check and never ship; move them into the renamed skill or delete the directory." >&2 ;;
+    esac
     orphan_errors=$((orphan_errors + 1))
   done <<< "$orphans"
   errors=$((errors + orphan_errors))
@@ -219,7 +224,9 @@ for name, where in sorted(listed.items()):
         err(f"{PATH} lists {name} under {where[0]}, but there is no skills/{name}/SKILL.md. "
             f"Remove the entry, or fix the name after a rename.")
 for name in sorted(os.listdir('skills')):
-    if os.path.isdir(os.path.join('skills', name)) and name not in listed:
+    folder = os.path.join('skills', name)
+    # A folder without SKILL.md is not a skill; check 1c reports it and says what to do.
+    if os.path.isfile(os.path.join(folder, 'SKILL.md')) and name not in listed:
         err(f"skills/{name} is in no layer of {PATH}. Add it to exactly one of: "
             f"{', '.join(LAYERS)}.")
 sys.exit(min(errs, 255))
@@ -573,7 +580,7 @@ _oos = lambda d: _SC and d.lstrip('./').rstrip('/') not in _CH
 for root, dirs, files in os.walk('.'):
     if any(x in root for x in ('.git', 'templates/skill-skeleton', '.venv')):
         continue
-    # Only the top-level plugins/ folder (the generated plugin package) is skipped.
+    # Only the top-level plugins/ folder (the plugin package) is skipped.
     if root == './plugins' or root.startswith('./plugins/'):
         continue
     if 'SKILL.md' not in files:
@@ -693,7 +700,7 @@ def iter_metadata_files():
         dirs[:] = [
             d for d in dirs
             if d not in ('.git', 'templates', '.claude-plugin', '.codex-plugin', '.venv', '.venv-tao')
-            # only the top-level plugins/ folder, which holds the generated plugin package
+            # only the top-level plugins/ folder, which holds the plugin package
             and not (root == '.' and d == 'plugins')
         ]
         for fname in ('skill_info.yaml', 'model_info.yaml'):

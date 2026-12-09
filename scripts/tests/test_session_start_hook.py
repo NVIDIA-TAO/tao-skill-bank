@@ -380,6 +380,23 @@ def test_card_packs_are_looked_for_in_the_skill_folders_directly_under_skills(tm
     assert "card packs exist for: tao-one." in context
 
 
+def test_a_layer_folder_left_over_from_the_old_layout_is_reported(tmp_path):
+    """Git keeps skills/<layer>/ in an older clone while it holds untracked files.
+
+    scripts/skill_layers.py reads a layer folder that exists and then finds no
+    skill of that layer, so the session is told to have the folder removed.
+    """
+    hook = plugin_copy(tmp_path / "plugin", "# TAO\n", skills=(
+        "tao-one/SKILL.md", "models/tao-old/scripts/__pycache__/x.pyc", "data/.venv/pyvenv.cfg"))
+    context = _context("context", hook=hook)
+    assert "Leftover folders of the old layout exist in the plugin folder: skills/data skills/models." in context
+    assert "Leftover folders" not in _context("identity", hook=hook)
+
+    clean = plugin_copy(tmp_path / "clean", "# TAO\n", skills=("tao-one/SKILL.md",))
+    assert "Leftover folders" not in _context("context", hook=clean)
+    assert "Leftover folders" not in _context("context")
+
+
 def check_command(context):
     """The words of the one command in the Docker hint of a context part."""
     hint = context.split("## ⚠ Docker missing\n")[1]
