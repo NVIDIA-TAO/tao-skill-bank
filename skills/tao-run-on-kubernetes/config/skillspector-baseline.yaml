@@ -22,4 +22,7 @@ rules:
   - id: "PE5"
     path: "eval.config"
     reason: "Reviewed FP (#67): documented container runtime flag in a usage example; required for GPU/dataloader workloads and not a privilege escalation performed by the skill."
+  - id: "TP4"
+    path: "SKILL.md"
+    reason: "Reviewed: the scanner compares the description with one bundled file at a time, and most of what it names is documented in the skill. Accepted for this release and raised with the skill owner: the local-cluster reference installs kubectl and minikube from URLs without a fixed version or a checksum, and the GPU Operator chart is installed without a version."
 # Flat layout: this skill sits at skills/tao-run-on-kubernetes/.
