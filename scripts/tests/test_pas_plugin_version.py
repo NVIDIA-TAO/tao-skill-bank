@@ -103,6 +103,7 @@ def test_signing_files_tests_and_eval_configs_need_no_new_version(tmp_path):
     repository_only = (
         "skill.oms.sig", "BENCHMARK.md", "skill-card.md", "eval.config",
         "config/skillspector-baseline.yaml", "tests/test_pas.py",
+        "evals/evals.json",
     )
     for relative in ("SKILL.md", "scripts/run.py", *repository_only):
         (skill / relative).parent.mkdir(parents=True, exist_ok=True)
