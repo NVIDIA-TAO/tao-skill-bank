@@ -13,3 +13,4 @@ rules:
   - id: "PE5"
     path: "SKILL.md"
     reason: "Reviewed FP (#67): documented container runtime flag in a usage example; required for GPU/dataloader workloads and not a privilege escalation performed by the skill."
+# Flat layout: this skill sits at skills/tao-analyze-gaps-od-map/.
