@@ -1,22 +1,26 @@
 # Skill Benchmark: tao-run-dinov3-ssl-deft
 
-> ❌ **Overall verdict: FAIL — Publication blocked**
+> ✅ **Overall verdict: PASS — Recommended for publication**
 
-The skill should be reviewed before publication. Address the blocking findings below, then rerun Skill Evaluator.
+## Publication Recommendation
+
+Recommended for publication based on the completed evaluation evidence in this report.
 
 ## Evaluation Metadata
 
 - Skill: `tao-run-dinov3-ssl-deft`
-- Validation status: `failed`
+- Validation status: `passed`
 - Evaluation date: 2026-12-09
 - Evaluator version: `1.6.15`
 - Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 4 evaluation tasks (4 positive)
-- Dataset digest: `sha256:d87c03bb057f40f0e10acafd9006f1d4173dc1ced4da1e70675a4707ac93840a` (skill-evaluator-dataset-snapshot/1)
+- Dataset digest: `sha256:25491d70204ca6157e38f1fdd0b83c9be4b358beab7aea9b7a03ee17785c873d` (skill-evaluator-dataset-snapshot/1)
 - Attempts per task: 1
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- Tier 3 run ID: `20261209_190243_431_90edec36aed8`
+- Source digest: `sha256:23527d2767a0530d6daec18ea5d91396042d39c9d58c6f72206486894be6b7b3` (skill-evaluator-source-tree/2)
 - To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
@@ -49,11 +53,11 @@ The three-tier evaluation checks whether the skill:
 
 | Measure | Codex (Baseline → Skill Uplift) |
 |---|---:|
-| Overall | 84.5% — baseline ran, but no comparable score was available; uplift unavailable |
+| Overall | 93.5% — baseline ran, but no comparable score was available; uplift unavailable |
 | Security | 100.0% → 100.0% (±0.0 points) |
 | Correctness | 40.0% → 100.0% (+60.0 points) |
-| Discoverability | 82.5% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 17.6% → 46.9% (+29.3 points) |
+| Discoverability | 78.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 17.6% → 95.3% (+77.7 points) |
 | Efficiency | 93.2% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
@@ -67,7 +71,7 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 92.5% → 86.3% (-6.2 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 92.6% → 86.4% (-6.2 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -75,12 +79,12 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| codex | All cases | 742,679 | 243,377 | +499,302 | +205.16% | skill 4/4; base 4/4 |
-| codex | tao-run-dinov3-ssl-deft-approval-monitoring | 204,812 | 57,040 | +147,772 | +259.07% | skill 1/1; base 1/1 |
-| codex | tao-run-dinov3-ssl-deft-benchmark-isolation | 147,635 | 72,482 | +75,153 | +103.69% | skill 1/1; base 1/1 |
-| codex | tao-run-dinov3-ssl-deft-layered-interface | 223,076 | 56,909 | +166,167 | +291.99% | skill 1/1; base 1/1 |
-| codex | tao-run-dinov3-ssl-deft-traceability | 167,156 | 56,946 | +110,210 | +193.53% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 742,679 | 243,377 | +499,302 | +205.16% | skill 4/4; base 4/4 |
+| codex | All cases | 694,798 | 285,046 | +409,752 | +143.75% | skill 4/4; base 4/4 |
+| codex | tao-run-dinov3-ssl-deft-approval-monitoring | 179,164 | 72,686 | +106,478 | +146.49% | skill 1/1; base 1/1 |
+| codex | tao-run-dinov3-ssl-deft-benchmark-isolation | 174,135 | 71,668 | +102,467 | +142.97% | skill 1/1; base 1/1 |
+| codex | tao-run-dinov3-ssl-deft-layered-interface | 172,681 | 56,634 | +116,047 | +204.91% | skill 1/1; base 1/1 |
+| codex | tao-run-dinov3-ssl-deft-traceability | 168,818 | 84,058 | +84,760 | +100.84% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 694,798 | 285,046 | +409,752 | +143.75% | skill 4/4; base 4/4 |
 
 Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
@@ -90,7 +94,7 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 |---|---|---|---|
 | Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 28 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED WITH OBSERVATIONS** | 2 validator(s); 1 finding(s) |
-| Tier 3 | Live agent evaluation | **FAILED** | 1 validator(s); 0 finding(s) |
+| Tier 3 | Live agent evaluation | **PASS** | 1 agent(s); 4 task(s) |
 
 ## Findings and Observations
 
