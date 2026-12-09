@@ -42,6 +42,11 @@ jobs:
             scripts/tests/test_pas_skill_routing.py \
             scripts/tests/test_release_install_contract.py
 
+      - name: Require the plugin package to equal the repository
+        run: |
+          python scripts/build_plugin_package.py --check
+          python -m pytest -q scripts/tests/test_plugin_package.py
+
       - name: Run pre-commit on the pull request's changed files
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -82,10 +87,10 @@ jobs:
         run: python -m unittest discover -s scripts/tests -p test_token_efficient_execution.py
 
       - name: DEFT AOI card helper tests
-        run: python -m unittest discover -s skills/applications/tao-run-deft-aoi/tests -p 'test_card_*.py'
+        run: python -m unittest discover -s skills/tao-run-deft-aoi/tests -p 'test_card_*.py'
 
       - name: Cosmos DEFT workflow tests
-        run: python -m unittest discover -s skills/applications/tao-run-deft-cr-its-mining/tests -p 'test_*.py'
+        run: python -m unittest discover -s skills/tao-run-deft-cr-its-mining/tests -p 'test_*.py'
 
       - name: Cosmos Reason model helper tests
-        run: python -m pytest -q skills/models/tao-finetune-cosmos-reason/tests
+        run: python -m pytest -q skills/tao-finetune-cosmos-reason/tests

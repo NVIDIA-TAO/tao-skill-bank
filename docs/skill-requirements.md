@@ -68,8 +68,9 @@ Everything below in § 1.2 is convention.
 - `tao-` prefix **always leads**. The verb comes immediately after the prefix.
 - Lowercase, kebab-case, **no underscores**, no filler words (`a`, `an`, `the`).
 - **Drop the word "skill"** from the name (it's redundant per Marketing).
-- **No personal namespacing in `name:`.** Folder paths may use
-  `skills/<author>/...`, but `name:` differentiates by **scope**, not by author
+- **No personal namespacing in `name:`.** Every skill folder sits directly
+  under `skills/` (`skills/<skill>/`, with no `skills/<author>/...` level), and
+  `name:` differentiates by **scope**, not by author
   (e.g. `tao-deploy-edge` vs `tao-deploy-cloud`, not `<author>/deploy`).
 - `name:` **must equal the directory name** (the signer also enforces this — see § 2.1).
 
@@ -188,7 +189,7 @@ examples) into `references/*.md` and leave a summary + pointer in `SKILL.md`.
 > | File | Required? | What it drives | What it does |
 > |---|---|---|---|
 > | `evals/evals.json` (this section) | **Required** for skill signing | Tier-3 **AGENT_EVAL** (routing/plan check) | No-execution: agent reads `SKILL.md` and outlines the documented plan. Cheap. |
-> | `eval.config` (at skill root) | **Optional** — opt-in only | TAO **skill-execution-eval** (live run) | Pulls real datasets, runs real `docker run`, measures real metrics. Only onboard if you want live-execution coverage. See the existing examples in [`skills/models/tao-train-visual-changenet/eval.config`](../skills/models/tao-train-visual-changenet/eval.config) / [`skills/applications/tao-run-deft-aoi/eval.config`](../skills/applications/tao-run-deft-aoi/eval.config). |
+> | `eval.config` (at skill root) | **Optional** — opt-in only | TAO **skill-execution-eval** (live run) | Pulls real datasets, runs real `docker run`, measures real metrics. Only onboard if you want live-execution coverage. See the existing examples in [`skills/tao-train-visual-changenet/eval.config`](../skills/tao-train-visual-changenet/eval.config) / [`skills/tao-run-deft-aoi/eval.config`](../skills/tao-run-deft-aoi/eval.config). |
 >
 > Shipping `eval.config` does **not** waive the `evals/evals.json` signing
 > requirement. Every skill needs `evals/evals.json`; `eval.config` is a
@@ -236,7 +237,7 @@ references. Move a block to exactly one place; leave a pointer, not a copy.
 
 No SDK symbols (`tao_sdk`, `script_runner`, `sdk.create_job`,
 `build_entrypoint`, …) anywhere under `skills/` — SKILL.md **or** a
-reference — **except** `skills/applications/tao-run-automl/`, which keeps the
+reference — **except** `skills/tao-run-automl/`, which keeps the
 `nvidia-tao-automl` wheel and its transitive SDK. `scripts/validate-skills.sh`
 enforces this.
 
@@ -302,7 +303,7 @@ scripts, comments, and path slugs. Don't ship runtime artifacts (e.g.
 
 ## 3. Reference: `evals.json` example
 
-Save at `skills/<layer>/<skill-name>/evals/evals.json`. Top-level JSON array;
+Save at `skills/<skill-name>/evals/evals.json`. Top-level JSON array;
 one or more entries.
 
 ```json
@@ -323,7 +324,7 @@ one or more entries.
 ```
 
 Reference copy in-tree:
-[`skills/data/tao-mine-aoi-images/evals/evals.json`](../skills/data/tao-mine-aoi-images/evals/evals.json).
+[`skills/tao-mine-aoi-images/evals/evals.json`](../skills/tao-mine-aoi-images/evals/evals.json).
 
 **Question phrasing rule:** every `question` must explicitly forbid
 execution ("Do NOT run any commands, scripts, web searches, or other tools —

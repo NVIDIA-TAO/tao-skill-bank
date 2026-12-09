@@ -18,7 +18,7 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PAS_ROOT = REPO_ROOT / "skills" / "applications" / "tao-run-deft-pas"
+PAS_ROOT = REPO_ROOT / "skills" / "tao-run-deft-pas"
 PAS_SCRIPTS = PAS_ROOT / "scripts"
 PYT_IMAGE = "registry.example/tao-pyt:test"
 DS_IMAGE = "registry.example/tao-ds:test"

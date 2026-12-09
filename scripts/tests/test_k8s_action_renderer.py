@@ -21,7 +21,7 @@ REPO = Path(__file__).resolve().parents[2]
 PAS_DS_IMAGE = "nvcr.io/nvidia/tao/tao-toolkit:7.3.0-data-services"  # versions-key: images.tao_toolkit.deft_pas_data_services
 SCRIPT = (
     REPO
-    / "skills/platform/tao-run-on-kubernetes/scripts/render_action_job.py"
+    / "skills/tao-run-on-kubernetes/scripts/render_action_job.py"
 )
 SPEC = importlib.util.spec_from_file_location("render_action_job", SCRIPT)
 assert SPEC and SPEC.loader
@@ -31,7 +31,7 @@ SPEC.loader.exec_module(renderer)
 
 RESULTS = "/localhome/user/workspace/results/run_pas_k8s"
 CONFIG = RESULTS + "/config"
-PATCHES = "/opt/tao-skill-bank/skills/applications/tao-run-deft-pas/patches"
+PATCHES = "/opt/tao-skill-bank/skills/tao-run-deft-pas/patches"
 CACHE = "/localhome/user/workspace/cache"
 
 

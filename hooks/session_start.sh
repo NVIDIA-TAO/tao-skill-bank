@@ -26,9 +26,10 @@
 #                again when Cursor changes its hooks.
 #   Codex        documents the same object (https://learn.chatgpt.com/docs/hooks,
 #                "SessionStart"), but lists no hook for a plugin folder whose root
-#                plugin.json declares the Agent Plugins schema, as the generated
-#                plugin package does, and skips a plugin hook the user has not
-#                trusted. Codex users get the identity through tao-setup instead.
+#                plugin.json declares the Agent Plugins schema, as the one at
+#                the root of this repository does, and skips a plugin hook the
+#                user has not trusted. Codex users get the identity through
+#                tao-setup instead.
 #
 # Usage: session_start.sh [identity|context|all]   (default: all)
 #
@@ -154,6 +155,16 @@ tao_text() {
     _tao_exported="It is not exported here: set \`TAO_SKILL_BANK_PATH\` to it in a shell command that needs it."
   fi
   echo "TAO plugin folder: \`${TAO_ROOT}\`. ${_tao_exported} Skills are under \`${TAO_ROOT}/skills\`, helper scripts under \`${TAO_ROOT}/scripts\`."
+  # A clone made before skills moved to skills/<skill>/ keeps a layer folder for
+  # as long as it holds files git does not track; scripts/skill_layers.py then
+  # reads that folder and finds no skill of the layer.
+  _tao_stale=""
+  for _l in applications core data models platform; do
+    [[ -d "${TAO_ROOT}/skills/${_l}" ]] && _tao_stale="${_tao_stale} skills/${_l}"
+  done
+  if [[ -n "$_tao_stale" ]]; then
+    echo "Leftover folders of the old layout exist in the plugin folder:${_tao_stale}. Until they are deleted the helper scripts find no skill of those layers. Tell the user; move anything worth keeping to \`skills/<skill>/\` first."
+  fi
   echo
 
   # ─── 2. Credentials ─────────────────────────────────────────────────────
@@ -185,7 +196,7 @@ ACCESS_KEY SECRET_KEY S3_BUCKET_NAME S3_ENDPOINT_URL HF_TOKEN WANDB_API_KEY"
   echo "Have an env file (~/.tao/secrets.env, ~/.config/tao/.env, or one you"
   echo "point the agent at)? Load it with \`set -a; source /path/to/.env; set +a\`."
   # Only a README that is there is named: the repository has one at its root,
-  # and the generated plugin package ships its own.
+  # and a copy of the plugin folder may have none.
   [[ -f "${TAO_ROOT}/README.md" ]] \
     && echo "The Credentials section of \`${TAO_ROOT}/README.md\` has the full var list."
   echo
@@ -194,14 +205,12 @@ ACCESS_KEY SECRET_KEY S3_BUCKET_NAME S3_ENDPOINT_URL HF_TOKEN WANDB_API_KEY"
   # A card pack is the cards/ folder of a skill; its driver runs the workflow
   # as fresh per-stage sessions of the Pi harness and stops without `pi`. So
   # the packs are named only where `pi` is installed, and only as a route the
-  # user asks for: a session without `pi` cannot use them. Skills sit two
-  # levels below skills/ in the repository and one level below it in the
-  # generated plugin package, so both depths are scanned and only skill
-  # folders count.
+  # user asks for: a session without `pi` cannot use them. Every skill sits
+  # directly under skills/, and only skill folders count.
   if [[ -d "${TAO_ROOT}/skills" ]] && { command -v pi >/dev/null 2>&1 \
       || [[ -x "${HOME:-}/.local/share/pi-node/current/bin/pi" ]]; }; then
     _tao_packs=""
-    for _p in "${TAO_ROOT}"/skills/*/cards "${TAO_ROOT}"/skills/*/*/cards; do
+    for _p in "${TAO_ROOT}"/skills/*/cards; do
       [[ -d "$_p" && -f "$(dirname "$_p")/SKILL.md" ]] \
         && _tao_packs="${_tao_packs} $(basename "$(dirname "$_p")")"
     done
@@ -222,12 +231,9 @@ ACCESS_KEY SECRET_KEY S3_BUCKET_NAME S3_ENDPOINT_URL HF_TOKEN WANDB_API_KEY"
 
   # ─── 3. Docker preflight ────────────────────────────────────────────────
   if ! command -v docker >/dev/null 2>&1; then
-    # The check script of the tao-setup-nvidia-gpu-host skill, in either layout.
-    _tao_setup=""
-    for _s in "${TAO_ROOT}"/skills/tao-setup-nvidia-gpu-host/scripts/setup-nvidia-gpu-host.sh \
-        "${TAO_ROOT}"/skills/*/tao-setup-nvidia-gpu-host/scripts/setup-nvidia-gpu-host.sh; do
-      [[ -f "$_s" ]] && { _tao_setup="$_s"; break; }
-    done
+    # The check script of the tao-setup-nvidia-gpu-host skill, when it is there.
+    _tao_setup="${TAO_ROOT}/skills/tao-setup-nvidia-gpu-host/scripts/setup-nvidia-gpu-host.sh"
+    [[ -f "$_tao_setup" ]] || _tao_setup=""
     echo "## ⚠ Docker missing"
     echo
     echo "\`docker\` is not on PATH in this session. Most TAO skills need Docker plus"

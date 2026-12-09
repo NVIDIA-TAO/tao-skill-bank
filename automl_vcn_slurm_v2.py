@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 # ── Paths ──────────────────────────────────────────────────────────────────────
 SB         = Path(os.environ.get("TAO_SKILL_BANK_PATH",
                                   os.environ.get("TAO_SKILL_BANK_PATH", ".")))
-SKILL_DIR  = SB / "skills" / "models" / "tao-train-visual-changenet"
+SKILL_DIR  = SB / "skills" / "tao-train-visual-changenet"
 WORKSPACE  = Path(os.environ.get("AOI_WORKSPACE", "./workspace"))
 LOCAL_KPI  = WORKSPACE / "kpi" / "testing_set.csv"
 
@@ -458,7 +458,7 @@ def far_eval_fn(rec, train_job_id, sdk, results_dir):
         sdk.download(infer_csv_remote, local_tmp)
 
         import subprocess, json as _json, pathlib
-        analyze = str(SB / "skills/applications/tao-run-deft-aoi/scripts/analyze_kpi.py")
+        analyze = str(SB / "skills/tao-run-deft-aoi/scripts/analyze_kpi.py")
         out_dir = f"/tmp/far_eval_{rec['id'][:8]}"
         pathlib.Path(out_dir).mkdir(exist_ok=True)
 
@@ -570,7 +570,7 @@ def score_bayesian_winner():
     log.info("Inference complete, CSV at %s", local_csv)
 
     # Run analyze_kpi locally
-    analyze = str(SB / "skills/applications/tao-run-deft-aoi/scripts/analyze_kpi.py")
+    analyze = str(SB / "skills/tao-run-deft-aoi/scripts/analyze_kpi.py")
     out_dir = "/tmp/bayesian_winner_kpi"
     pathlib.Path(out_dir).mkdir(exist_ok=True)
     venv_py = str(WORKSPACE / ".venv/bin/python")

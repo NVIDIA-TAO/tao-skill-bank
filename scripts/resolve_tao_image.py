@@ -231,7 +231,7 @@ def resolve_application_image(
     action_config = actions[action]
     if not isinstance(action_config, dict):
         raise ValueError(
-            f"skills/applications/{resolved}/references/skill_info.yaml "
+            f"skills/{resolved}/references/skill_info.yaml "
             f"actions.{action} must be an object"
         )
     candidates = [
@@ -358,7 +358,7 @@ def resolve_image(
         )
     if not isinstance(action_config, dict):
         raise ValueError(
-            f"skills/models/{resolved_model}/references/skill_info.yaml actions.{action} must be an object"
+            f"skills/{resolved_model}/references/skill_info.yaml actions.{action} must be an object"
         )
 
     candidates = [

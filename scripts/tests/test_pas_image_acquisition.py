@@ -18,9 +18,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = (
     REPO
-    / "skills"
-    / "applications"
-    / "tao-run-deft-pas"
+    / "skills" / "tao-run-deft-pas"
     / "scripts"
     / "classify_pas_image_acquisition.py"
 )

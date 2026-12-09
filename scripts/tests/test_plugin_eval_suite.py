@@ -4,8 +4,8 @@
 """Tests for evals/evals.json, the plugin-level evaluation suite.
 
 NVIDIA's plugin verification evaluates the plugin with this one suite, which
-replaces the per-skill suites under skills/<layer>/<skill>/evals/. Every task
-runs with all skills present, and the rules below follow from how it is scored.
+replaces the per-skill suites under skills/<skill>/evals/. Every task runs with
+all skills present, and the rules below follow from how it is scored.
 """
 
 import json
@@ -135,8 +135,13 @@ def _json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _skill_files(relative):
+    """``relative`` of every skill that has it. Each skill sits directly under skills/."""
+    return sorted((REPO_ROOT / "skills").glob("*/" + relative))
+
+
 def _repository_skills():
-    return sorted(path.parent.name for path in (REPO_ROOT / "skills").glob("*/*/SKILL.md"))
+    return sorted(path.parent.name for path in _skill_files("SKILL.md"))
 
 
 @pytest.fixture(scope="module")
@@ -147,7 +152,7 @@ def suite():
 def _descriptions():
     """The description of every skill, from the frontmatter of its SKILL.md."""
     described = {}
-    for path in (REPO_ROOT / "skills").glob("*/*/SKILL.md"):
+    for path in _skill_files("SKILL.md"):
         frontmatter = path.read_text(encoding="utf-8").split("---", 2)[1]
         described[path.parent.name] = yaml.safe_load(frontmatter)["description"]
     return described
@@ -167,7 +172,7 @@ def _only_words_of(request, description):
 
 def _per_skill_tasks():
     originals = {}
-    for path in (REPO_ROOT / "skills").glob("*/*/evals/evals.json"):
+    for path in _skill_files("evals/evals.json"):
         for task in _json(path):
             originals[task["id"]] = task
     return originals

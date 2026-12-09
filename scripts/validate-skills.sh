@@ -6,13 +6,17 @@
 #
 # Required:
 #   1. Every skill path in .claude-plugin/marketplace.json resolves to a dir with SKILL.md.
-#   1a. Reverse of 1: every non-core skill dir with a SKILL.md is listed in marketplace.json,
+#   1a. Reverse of 1: every skill dir with a SKILL.md is listed in marketplace.json,
 #       so a skill added on disk without a marketplace entry cannot silently never ship.
-#   1c. Every skills/<layer>/<dir> contains a SKILL.md (catches assets stranded by a rename).
-#   3c. Every models/ skill has a `docker run` somewhere, a self-contained venv/uv
+#   1c. Every skills/<dir> contains a SKILL.md (catches assets stranded by a rename).
+#   1e. catalog/skill-layers.json names the layer of every skill: each folder under
+#       skills/ is listed exactly once, under one of the five layers, and each listed
+#       skill exists. Skills are flat (skills/<skill>/), so this file is the only
+#       record of a skill's layer and the layer-specific checks below read it.
+#   3c. Every skill of the models layer has a `docker run` somewhere, a self-contained venv/uv
 #       Quick Start (uv run / uv sync / python -m venv), or an explicit
 #       requires_external:true frontmatter marker (README "Docker-native first").
-#   1d. All five versioned plugin manifests carry the same version.
+#   1d. All six versioned plugin manifests carry the same version.
 #   2. The Codex-facing skills/ directory has no symlink mirror of canonical skills.
 #   3. Every SKILL.md has valid YAML frontmatter satisfying the signing pipeline's
 #      strict checks (parity with docs/skill-requirements.md § 2.1):
@@ -57,9 +61,9 @@ errors=0
 ok()  { echo "  OK: $*"; }
 
 # ─── scope: per-skill checks validate only the skills this branch changed ─────
-# Per-skill checks (1c, 2, 3, 3b, 3c, 4, 5, 5b, 6, 7) run only on the skills
+# Per-skill checks (2, 3, 3b, 3c, 4, 5, 5b, 6, 7) run only on the skills
 # changed vs the base ref, so an unrelated skill's pre-existing issue can't fail
-# your PR and a failure maps to what you touched. Repo-wide checks (1, 1a, 1b, 1d)
+# your PR and a failure maps to what you touched. Repo-wide checks (1, 1a, 1b, 1c, 1d, 1e)
 # always run whole-tree. Falls back to whole-tree when no base ref is available
 # (a local full run) or when invoked with --all.
 #   Base ref: $VALIDATE_BASE_REF, else auto-detect origin/main.
@@ -78,7 +82,31 @@ if [ -n "$BASE_REF" ] && [ "$BASE_REF" != "--all-forced" ]; then
   base_sha="$(git merge-base "$BASE_REF" HEAD 2>/dev/null || git rev-parse -q --verify "$BASE_REF" 2>/dev/null || true)"
   if [ -n "$base_sha" ] && [ "$base_sha" != "$(git rev-parse HEAD 2>/dev/null)" ]; then
     CHANGED_SKILL_DIRS="$(git diff --name-only "$base_sha" HEAD -- 'skills/' 2>/dev/null \
-        | awk -F/ 'NF>=3 && $1=="skills"{print $1"/"$2"/"$3}' | sort -u || true)"
+        | awk -F/ 'NF>=3 && $1=="skills"{print $1"/"$2}' | sort -u || true)"
+    # A skill moved to another layer in catalog/skill-layers.json is in scope too,
+    # even when none of its own files changed: the layer decides which checks
+    # apply to it (3c, 7), as its folder did before skills were flat.
+    relayered="$(python3 -c '
+import json, subprocess, sys
+
+def layers_at(rev):
+    shown = subprocess.run(["git", "show", rev + ":catalog/skill-layers.json"],
+                           capture_output=True, text=True)
+    if shown.returncode:
+        return {}
+    layers = json.loads(shown.stdout).get("layers", {})
+    return {name: layer for layer, names in layers.items() for name in names}
+
+try:
+    old, new = layers_at(sys.argv[1]), layers_at("HEAD")
+except Exception:
+    sys.exit(0)
+if old:
+    print("\n".join("skills/" + name for name in sorted(new) if old.get(name) != new[name]))
+' "$base_sha" 2>/dev/null || true)"
+    if [ -n "$relayered" ]; then
+      CHANGED_SKILL_DIRS="$(printf '%s\n%s\n' "$CHANGED_SKILL_DIRS" "$relayered" | grep . | sort -u || true)"
+    fi
     SCOPE_CHANGED=1
     n_changed="$(printf '%s' "$CHANGED_SKILL_DIRS" | grep -c . || true)"
     echo "Scope: changed-only — ${n_changed:-0} skill dir(s) changed vs ${BASE_REF}"
@@ -117,18 +145,16 @@ with open('.claude-plugin/marketplace.json') as f:
     mp = json.load(f)
 listed = {s for p in mp.get('plugins', []) for s in p.get('skills', [])}
 errs = 0
-for layer in sorted(os.listdir('skills')):
-    layer_dir = os.path.join('skills', layer)
-    if not os.path.isdir(layer_dir):
-        continue  # core included: tao-skills must list the helper skills too, so Claude Code and Codex install the same set
-    for name in sorted(os.listdir(layer_dir)):
-        skill_dir = os.path.join(layer_dir, name)
-        if not os.path.isfile(os.path.join(skill_dir, 'SKILL.md')):
-            continue
-        if f'./{skill_dir}' not in listed:
-            print(f"ERROR: {skill_dir} has a SKILL.md but no marketplace.json entry — "
-                  f"it will never install. Add it to a plugin's skills array.", file=sys.stderr)
-            errs += 1
+# Every layer is included, core too: tao-skills must list the helper skills as
+# well, so Claude Code and Codex install the same set.
+for name in sorted(os.listdir('skills')):
+    skill_dir = os.path.join('skills', name)
+    if not os.path.isfile(os.path.join(skill_dir, 'SKILL.md')):
+        continue
+    if f'./{skill_dir}' not in listed:
+        print(f"ERROR: {skill_dir} has a SKILL.md but no marketplace.json entry — "
+              f"it will never install. Add it to a plugin's skills array.", file=sys.stderr)
+        errs += 1
 sys.exit(errs)
 PY
 [ $? -eq 0 ] && ok "every skill on disk is shipped" || errors=$((errors + $?))
@@ -136,15 +162,20 @@ PY
 # ─── 1c. no asset-only skill directories ────────────────────────────────────
 echo
 echo "=== 1c. every skill directory has a SKILL.md ==="
-orphans="$(find skills -mindepth 2 -maxdepth 2 -type d '!' -exec test -f '{}/SKILL.md' ';' -print | sort || true)"
-if [ "$SCOPE_CHANGED" = 1 ] && [ -n "$orphans" ]; then
-  orphans="$(printf '%s\n' "$orphans" | grep -Fxf <(printf '%s\n' "$CHANGED_SKILL_DIRS") || true)"
-fi
+# Whole tree in every scope: a folder without SKILL.md is rarely part of the
+# change that left it behind, and an old layer folder (skills/models/ ...) hides
+# its whole layer from scripts/skill_layers.py for as long as it exists.
+orphans="$(find skills -mindepth 1 -maxdepth 1 -type d '!' -exec test -f '{}/SKILL.md' ';' -print | sort || true)"
 if [ -n "$orphans" ]; then
   orphan_errors=0
   while IFS= read -r path; do
     [ -z "$path" ] && continue
-    echo "ERROR: $path — skill directory without SKILL.md. Assets left behind by a rename are invisible to every other check and never ship; move them into the renamed skill or delete the directory." >&2
+    case "${path#skills/}" in
+      applications|core|data|models|platform)
+        echo "ERROR: $path — a layer folder left over from the old layout (skills/<layer>/<skill>/). Git keeps it when it still holds files git does not track, such as __pycache__ or a .venv, and while it exists the helper scripts under scripts/ find no skill of that layer. List what is in it with: git status --short --ignored $path ; move anything you want to keep to skills/<skill>/, then delete the folder." >&2 ;;
+      *)
+        echo "ERROR: $path — skill directory without SKILL.md. Skills sit directly under skills/ (skills/<skill>/SKILL.md); there are no layer folders. Assets left behind by a rename are invisible to every other check and never ship; move them into the renamed skill or delete the directory." >&2 ;;
+    esac
     orphan_errors=$((orphan_errors + 1))
   done <<< "$orphans"
   errors=$((errors + orphan_errors))
@@ -152,14 +183,64 @@ else
   ok "no asset-only skill directories"
 fi
 
+# ─── 1e. every skill is in exactly one layer of catalog/skill-layers.json ───
+echo
+echo "=== 1e. catalog/skill-layers.json lists every skill exactly once ==="
+python3 - <<'PY'
+import json, os, sys
+# Skills are flat, so the layer of a skill is recorded here and nowhere else.
+# scripts/skill_layers.py and the layer-specific checks below (3c, 7) read it.
+LAYERS = ('applications', 'core', 'data', 'models', 'platform')
+PATH = 'catalog/skill-layers.json'
+errs = 0
+
+def err(message):
+    global errs
+    print(f"ERROR: {message}", file=sys.stderr)
+    errs += 1
+
+try:
+    with open(PATH, encoding='utf-8') as f:
+        document = json.load(f)
+except (OSError, ValueError) as e:
+    err(f"{PATH} cannot be read as JSON: {e}")
+    sys.exit(errs)
+layers = document.get('layers') if isinstance(document, dict) else None
+if (not isinstance(layers, dict) or set(layers) != set(LAYERS)
+        or not all(isinstance(names, list) for names in layers.values())):
+    err(f"{PATH} must have a `layers` object with exactly these keys, each a list of "
+        f"skill names: {', '.join(LAYERS)}")
+    sys.exit(errs)
+
+listed = {}
+for layer in LAYERS:
+    for name in layers[layer]:
+        listed.setdefault(str(name), []).append(layer)
+for name, where in sorted(listed.items()):
+    if len(where) > 1:
+        err(f"{PATH} lists {name} {len(where)} times ({', '.join(where)}). "
+            f"A skill belongs to exactly one layer.")
+    if not os.path.isfile(os.path.join('skills', name, 'SKILL.md')):
+        err(f"{PATH} lists {name} under {where[0]}, but there is no skills/{name}/SKILL.md. "
+            f"Remove the entry, or fix the name after a rename.")
+for name in sorted(os.listdir('skills')):
+    folder = os.path.join('skills', name)
+    # A folder without SKILL.md is not a skill; check 1c reports it and says what to do.
+    if os.path.isfile(os.path.join(folder, 'SKILL.md')) and name not in listed:
+        err(f"skills/{name} is in no layer of {PATH}. Add it to exactly one of: "
+            f"{', '.join(LAYERS)}.")
+sys.exit(min(errs, 255))
+PY
+[ $? -eq 0 ] && ok "every skill is listed in exactly one layer" || errors=$((errors + $?))
+
 # ─── 1d. manifest version parity ─────────────────────────────────────────────
 echo
 echo "=== 1d. manifest version parity ==="
 python3 - <<'PY'
 import json, os, sys
 errs = 0
-manifests = ['.claude-plugin/marketplace.json', '.claude-plugin/plugin.json', '.codex-plugin/plugin.json',
-             '.cursor-plugin/plugin.json', '.cursor-plugin/marketplace.json']
+manifests = ['plugin.json', '.claude-plugin/marketplace.json', '.claude-plugin/plugin.json',
+             '.codex-plugin/plugin.json', '.cursor-plugin/plugin.json', '.cursor-plugin/marketplace.json']
 versions = {}
 for p in manifests:
     if not os.path.isfile(p):
@@ -182,7 +263,7 @@ if [ -n "$codex_skill_symlinks" ]; then
   codex_skill_symlink_errors=0
   while IFS= read -r path; do
     [ -z "$path" ] && continue
-    echo "ERROR: $path — do not mirror skills via symlinks under skills/. Real skills live under skills/{applications,data,models,platform,core}/." >&2
+    echo "ERROR: $path — do not mirror skills via symlinks under skills/. Real skills are plain folders, skills/<skill>/." >&2
     codex_skill_symlink_errors=$((codex_skill_symlink_errors + 1))
   done <<< "$codex_skill_symlinks"
   errors=$((errors + codex_skill_symlink_errors))
@@ -312,23 +393,23 @@ sys.exit(errs)
 PY
 [ $? -eq 0 ] && ok "all SKILL.md bodies have runnable info" || errors=$((errors + $?))
 
-# ─── 3c. docker-native rule for models/ and data/ ───────────────────────────
+# ─── 3c. docker-native rule for the models layer ────────────────────────────
 echo
-echo "=== 3c. models/ skills are docker-native or venv-native ==="
+echo "=== 3c. model skills are docker-native or venv-native ==="
 python3 - <<'PY'
-import os, re, sys
+import json, os, re, sys
 errs = 0
 _SC = os.environ.get('SCOPE_CHANGED') == '1'
 _CH = set(filter(None, os.environ.get('CHANGED_SKILL_DIRS', '').split('\n')))
 _oos = lambda d: _SC and d.lstrip('./').rstrip('/') not in _CH
-# skills/data/ is deliberately not gated yet: 5 of 10 data skills are agent-native or
+# The layer of a skill comes from catalog/skill-layers.json (check 1e).
+with open('catalog/skill-layers.json', encoding='utf-8') as f:
+    layers = json.load(f)['layers']
+# The data layer is deliberately not gated yet: 5 of 10 data skills are agent-native or
 # pip-CLI with no container at all, a category the docker-native rule does not describe.
 for layer in ('models',):
-    root = os.path.join('skills', layer)
-    if not os.path.isdir(root):
-        continue
-    for name in sorted(os.listdir(root)):
-        skill_dir = os.path.join(root, name)
+    for name in sorted(layers.get(layer, [])):
+        skill_dir = os.path.join('skills', name)
         skill_md = os.path.join(skill_dir, 'SKILL.md')
         if not os.path.isfile(skill_md):
             continue
@@ -365,7 +446,7 @@ for layer in ('models',):
             errs += 1
 sys.exit(errs)
 PY
-[ $? -eq 0 ] && ok "all models/ skills are docker-native, venv-native, or explicitly external" || errors=$((errors + $?))
+[ $? -eq 0 ] && ok "all model skills are docker-native, venv-native, or explicitly external" || errors=$((errors + $?))
 
 # ─── 3b. SKILL.md size + no nested SKILL.md (signing parity) ────────────────
 echo
@@ -413,13 +494,13 @@ echo "=== 4. no SDK leaks (SDK allowed only under tao-run-automl) ==="
 python3 - <<'PY'
 import re, os, sys
 # M9 eliminated the TAO execution SDK from the bank. Direct SDK symbols are
-# allowed ONLY under skills/applications/tao-run-automl/ — it keeps the
+# allowed ONLY under skills/tao-run-automl/ — it keeps the
 # nvidia-tao-automl wheel and its transitive nvidia-tao-sdk dependency. A match
 # anywhere else (SKILL.md or a references/*.md) is a leak. Accurate negatives
 # ("no tao_sdk", "without the TAO SDK") are fine.
 leak_re = re.compile(r'tao_sdk|TaoExecutionSDK|sdk\.create_job|sdk\.list_path|sdk\.check_path|build_entrypoint|BrevSDK|SlurmSDK|KubernetesSDK|DockerSDK|script_runner')
 neg_re  = re.compile(r"no [`']?tao_sdk|no [`']?nvidia-tao-sdk|without the TAO SDK|there is no [`']?tao_sdk|SDK-free|no in-container", re.IGNORECASE)
-EXEMPT = './skills/applications/tao-run-automl/'
+EXEMPT = './skills/tao-run-automl/'
 errs = 0
 _SC = os.environ.get('SCOPE_CHANGED') == '1'
 _CH = set(filter(None, os.environ.get('CHANGED_SKILL_DIRS', '').split('\n')))
@@ -428,7 +509,7 @@ for root, dirs, files in os.walk('./skills'):
     if any(x in root for x in ('.git', '.venv', '__pycache__')):
         continue
     in_refs = os.path.basename(root) == 'references'
-    if _oos('/'.join(root.lstrip('./').split('/')[:3])):
+    if _oos('/'.join(root.lstrip('./').split('/')[:2])):
         continue
     for fn in files:
         if fn != 'SKILL.md' and not (in_refs and fn.endswith('.md')):
@@ -499,7 +580,7 @@ _oos = lambda d: _SC and d.lstrip('./').rstrip('/') not in _CH
 for root, dirs, files in os.walk('.'):
     if any(x in root for x in ('.git', 'templates/skill-skeleton', '.venv')):
         continue
-    # Only the top-level plugins/ folder (the generated plugin package) is skipped.
+    # Only the top-level plugins/ folder (the plugin package) is skipped.
     if root == './plugins' or root.startswith('./plugins/'):
         continue
     if 'SKILL.md' not in files:
@@ -540,23 +621,23 @@ import os, sys
 
 _SC = os.environ.get('SCOPE_CHANGED') == '1'
 _CH = set(filter(None, os.environ.get('CHANGED_SKILL_DIRS', '').split('\n')))
-if _SC and 'skills/applications/tao-run-automl' not in _CH:
+if _SC and 'skills/tao-run-automl' not in _CH:
     sys.exit(0)
 
 required = {
-    "skills/applications/tao-run-automl/SKILL.md": [
+    "skills/tao-run-automl/SKILL.md": [
         "## Automatic Baseline Eval Job",
         "post-preflight eval job",
         "eval metric number",
     ],
-    "skills/applications/tao-run-automl/references/automl-intent-algorithms.md": [
+    "skills/tao-run-automl/references/automl-intent-algorithms.md": [
         "automatic baseline eval job",
         "job id, result path, and metric value",
     ],
     # Disabled: this entry pre-dated the SKILL.md's current wording and was
     # already failing on main before this branch. Re-enable once the cosmos-reason
     # SKILL.md is updated to mention the baseline-eval guardrail.
-    # "skills/models/tao-finetune-cosmos-reason/SKILL.md": [
+    # "skills/tao-finetune-cosmos-reason/SKILL.md": [
     #     "run the model's evaluate",
     #     "action once after preflight",
     #     "Report that eval job id, result path, and accuracy",
@@ -589,11 +670,14 @@ if [ "${1:-}" != "--quick" ]; then
   echo
   echo "=== 7. skill_info.yaml + legacy model_info.yaml (when present) ==="
   python3 - <<'PY'
-import os, re, sys, yaml
+import json, os, re, sys, yaml
 errs = 0
 _SC = os.environ.get('SCOPE_CHANGED') == '1'
 _CH = set(filter(None, os.environ.get('CHANGED_SKILL_DIRS', '').split('\n')))
 _oos = lambda d: _SC and d.lstrip('./').rstrip('/') not in _CH
+# The layer of a skill comes from catalog/skill-layers.json (check 1e).
+with open('catalog/skill-layers.json', encoding='utf-8') as lf:
+    LAYER_OF = {name: layer for layer, names in json.load(lf)['layers'].items() for name in names}
 VALID_MODES = {'config', 'args', 'passthrough'}
 VALID_CONFIG_FORMATS = {'yaml', 'toml', 'json'}
 VALID_GPU_RUNTIME_KEYS = {
@@ -616,7 +700,7 @@ def iter_metadata_files():
         dirs[:] = [
             d for d in dirs
             if d not in ('.git', 'templates', '.claude-plugin', '.codex-plugin', '.venv', '.venv-tao')
-            # only the top-level plugins/ folder, which holds the generated plugin package
+            # only the top-level plugins/ folder, which holds the plugin package
             and not (root == '.' and d == 'plugins')
         ]
         for fname in ('skill_info.yaml', 'model_info.yaml'):
@@ -631,6 +715,13 @@ def skill_dir_for(path):
     if len(parts) >= 3 and parts[-2] == 'deploy':
         return os.sep.join(parts[:-2])
     return os.path.dirname(path)
+
+def layer_of(path):
+    """Layer of the skill that holds ./skills/<skill>/...; '' for any other path."""
+    parts = path.split(os.sep)
+    if len(parts) >= 3 and parts[0] == '.' and parts[1] == 'skills':
+        return LAYER_OF.get(parts[2], '')
+    return ''
 
 def validate_image(path, img, context):
     global errs
@@ -666,9 +757,10 @@ for path in iter_metadata_files():
     skill_dir = skill_dir_for(path)
     if _oos(skill_dir):
         continue
-    is_model_or_data = skill_dir.startswith('./skills/models/') or skill_dir.startswith('./skills/data/')
+    layer = layer_of(path)
+    is_model_or_data = layer in ('models', 'data')
     is_primary_model_metadata = (
-        path.startswith('./skills/models/')
+        layer == 'models'
         and path.endswith('/references/skill_info.yaml')
     )
 

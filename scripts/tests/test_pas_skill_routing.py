@@ -17,10 +17,10 @@ def _description(relative: str) -> str:
 
 
 def test_pas_routing_contract_is_structural_and_competitors_are_bounded():
-    pas = _description("skills/applications/tao-run-deft-pas")
-    aoi = _description("skills/applications/tao-run-deft-aoi")
-    automl = _description("skills/applications/tao-run-automl")
-    clip = _description("skills/models/tao-finetune-clip")
+    pas = _description("skills/tao-run-deft-pas")
+    aoi = _description("skills/tao-run-deft-aoi")
+    automl = _description("skills/tao-run-automl")
+    clip = _description("skills/tao-finetune-clip")
 
     exact_bug_probe = (
         "Improve my SigLIP2 image retrieval model on my attribute-labelled "
@@ -50,11 +50,11 @@ def test_pas_routing_contract_is_structural_and_competitors_are_bounded():
 
 
 def test_clip_and_pas_require_one_explicit_finetuning_method_choice():
-    clip = (REPO_ROOT / "skills/models/tao-finetune-clip/SKILL.md").read_text()
-    pas = (REPO_ROOT / "skills/applications/tao-run-deft-pas/SKILL.md").read_text()
+    clip = (REPO_ROOT / "skills/tao-finetune-clip/SKILL.md").read_text()
+    pas = (REPO_ROOT / "skills/tao-run-deft-pas/SKILL.md").read_text()
     preflight = (
         REPO_ROOT
-        / "skills/applications/tao-run-deft-pas/references/preflight.md"
+        / "skills/tao-run-deft-pas/references/preflight.md"
     ).read_text()
 
     question = "Fine-tuning method: LoRA (default) or full-parameter SFT?"
@@ -68,7 +68,7 @@ def test_clip_and_pas_require_one_explicit_finetuning_method_choice():
 
 
 def test_pas_preflight_keeps_prerequisites_and_side_effect_gates_executable():
-    root = REPO_ROOT / "skills/applications/tao-run-deft-pas"
+    root = REPO_ROOT / "skills/tao-run-deft-pas"
     skill = (root / "SKILL.md").read_text(encoding="utf-8")
     preflight = (root / "references/preflight.md").read_text(encoding="utf-8")
 
@@ -101,7 +101,7 @@ def test_pas_preflight_keeps_prerequisites_and_side_effect_gates_executable():
 
 
 def test_pas_archive_discovery_is_the_first_and_only_root_inspection():
-    root = REPO_ROOT / "skills/applications/tao-run-deft-pas"
+    root = REPO_ROOT / "skills/tao-run-deft-pas"
     skill = (root / "SKILL.md").read_text(encoding="utf-8")
     preflight = (root / "references/preflight.md").read_text(encoding="utf-8")
 
@@ -114,7 +114,7 @@ def test_pas_archive_discovery_is_the_first_and_only_root_inspection():
 
 
 def test_pas_platform_question_cannot_drop_a_supported_platform():
-    root = REPO_ROOT / "skills/applications/tao-run-deft-pas"
+    root = REPO_ROOT / "skills/tao-run-deft-pas"
     skill = (root / "SKILL.md").read_text(encoding="utf-8")
     preflight = (root / "references/preflight.md").read_text(encoding="utf-8")
 
@@ -126,7 +126,7 @@ def test_pas_platform_question_cannot_drop_a_supported_platform():
 
 
 def test_pas_auxiliary_text_is_disclosed_but_never_interpreted():
-    root = REPO_ROOT / "skills/applications/tao-run-deft-pas"
+    root = REPO_ROOT / "skills/tao-run-deft-pas"
     skill = (root / "SKILL.md").read_text(encoding="utf-8")
     preflight = (root / "references/preflight.md").read_text(encoding="utf-8")
 
@@ -136,7 +136,7 @@ def test_pas_auxiliary_text_is_disclosed_but_never_interpreted():
 
 
 def test_pas_ngc_requirement_is_computed_not_invented_by_the_agent():
-    root = REPO_ROOT / "skills/applications/tao-run-deft-pas"
+    root = REPO_ROOT / "skills/tao-run-deft-pas"
     preflight = (root / "references/preflight.md").read_text(encoding="utf-8")
 
     assert "classify_pas_image_acquisition.py" in preflight
@@ -146,7 +146,7 @@ def test_pas_ngc_requirement_is_computed_not_invented_by_the_agent():
 
 
 def test_pas_completion_uses_the_canonical_auditor_payload():
-    root = REPO_ROOT / "skills/applications/tao-run-deft-pas"
+    root = REPO_ROOT / "skills/tao-run-deft-pas"
     skill = (root / "SKILL.md").read_text(encoding="utf-8")
     pipeline = (root / "references/pipeline-and-state.md").read_text(
         encoding="utf-8"

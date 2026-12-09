@@ -8,7 +8,8 @@ type: model
 # container_image: use the stamped-literal + versions-key marker form (below).
 # scripts/stamp_versions.py keeps it current on release bumps; CI rejects drift.
 # Legacy forms that still parse:
-#   - dotted key resolved against ../../../versions.yaml (preferred for shared images)
+#   - dotted key resolved against versions.yaml at the bank root, which is
+#     ../../../versions.yaml from this file (preferred for shared images)
 #   - absolute registry URI (for one-off / experimental / third-party images)
 # Examples:
 #   container_image: tao_toolkit.pyt

@@ -12,7 +12,7 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PAS_ROOT = REPO_ROOT / "skills/applications/tao-run-deft-pas"
+PAS_ROOT = REPO_ROOT / "skills/tao-run-deft-pas"
 PREPARE = PAS_ROOT / "scripts/prepare_deft_config.py"
 INITIALIZE = PAS_ROOT / "scripts/init_deft_state.py"
 PYT_IMAGE = "registry.example/tao-pyt:test"

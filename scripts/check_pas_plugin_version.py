@@ -13,8 +13,11 @@ import re
 import subprocess
 import sys
 
+from build_plugin_package import left_out
 
-PAS_PREFIX = "skills/applications/tao-run-deft-pas/"
+
+PAS_PREFIX = "skills/tao-run-deft-pas/"
+PAS_SKILL = PAS_PREFIX.split("/")[1]
 MANIFESTS = (
     ".claude-plugin/marketplace.json",
     ".claude-plugin/plugin.json",
@@ -66,6 +69,11 @@ def base_versions(root: Path, base_ref: str) -> dict[str, str]:
 
 
 def changed_pas_files(root: Path, base_ref: str) -> list[str]:
+    """Changed PAS files that the plugin ships.
+
+    Signing files, scan baselines, tests and evaluation configs stay in the
+    repository and reach no install, so a change to them needs no new cache key.
+    """
     commands = (
         ["git", "diff", "--name-only", f"{base_ref}...HEAD", "--", PAS_PREFIX],
         ["git", "diff", "--name-only", "HEAD", "--", PAS_PREFIX],
@@ -83,7 +91,10 @@ def changed_pas_files(root: Path, base_ref: str) -> list[str]:
         completed = subprocess.run(
             command, cwd=root, check=True, capture_output=True, text=True
         )
-        changed.update(line for line in completed.stdout.splitlines() if line)
+        changed.update(
+            line for line in completed.stdout.splitlines()
+            if line and not left_out(PAS_SKILL, line[len(PAS_PREFIX):])
+        )
     return sorted(changed)
 
 

@@ -15,7 +15,7 @@ import pytest
 
 
 REPO = Path(__file__).resolve().parents[2]
-PAS_SCRIPTS = REPO / "skills" / "applications" / "tao-run-deft-pas" / "scripts"
+PAS_SCRIPTS = REPO / "skills" / "tao-run-deft-pas" / "scripts"
 sys.path.insert(0, str(PAS_SCRIPTS))
 import manage_pas_virtualenv as manager  # noqa: E402
 import virtualenv_runtime as runtime  # noqa: E402

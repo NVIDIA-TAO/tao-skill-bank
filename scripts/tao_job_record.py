@@ -16,7 +16,7 @@ redactor so no credential material is ever persisted.
 
 State root: $TAO_STATE_DIR if set, else ~/.tao — deliberately OUTSIDE any
 synced results tree. Records conform to
-skills/core/tao-artifacts/references/job_record.schema.json.
+skills/tao-artifacts/references/job_record.schema.json.
 
 Subcommands:
   open   --platform P --image I --network-arch N --action A --storage-tier T

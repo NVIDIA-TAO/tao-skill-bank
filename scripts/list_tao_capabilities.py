@@ -72,7 +72,7 @@ def _layer_skill_files(skill_bank: Path, layer: str, prefix: str = "") -> list[P
 
 def scan_platforms(skill_bank: Path) -> list[dict[str, Any]]:
     """Discover execution platforms by scanning installed platform skills
-    (skills/platform/tao-run-on-*/SKILL.md) instead of a central manifest. Any
+    (skills/tao-run-on-*/SKILL.md) instead of a central manifest. Any
     platform skill present in the tree self-registers — no registration step."""
     platforms = []
     for skill_md in _layer_skill_files(skill_bank, "platform", prefix="tao-run-on-"):
@@ -261,12 +261,12 @@ def build_capabilities(skill_bank: Path) -> dict[str, Any]:
         "applications": application_capabilities(skill_bank),
         "data_workflows": data_capabilities(skill_bank),
         "platforms": {
-            "source": "installed platform skills (skills/platform/tao-run-on-*)",
+            "source": "installed platform skills (skills/tao-run-on-*)",
             "prompt_defaults": PROMPT_DEFAULTS,
             "supported": scan_platforms(skill_bank),
         },
         "model_workflows": {
-            "source": "skills/models/schemas.manifest.json",
+            "source": "catalog/schemas.manifest.json",
             "actions": list(FLOW_ACTIONS),
             "training_capable_models": training_models,
             "full_train_eval_infer_export_trt_models": full_finetune_models,

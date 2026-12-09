@@ -26,10 +26,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_plugin_package as builder  # noqa: E402
 
 SKILLS = ROOT / "skills"
-DINO = ROOT / "skills/models/tao-train-dino"
-AUTOML_INTENT = ROOT / "skills/applications/tao-run-automl/references/automl-intent-algorithms.md"
-SLURM = ROOT / "skills/platform/tao-run-on-slurm"
-BREV = ROOT / "skills/platform/tao-run-on-brev/SKILL.md"
+DINO = ROOT / "skills/tao-train-dino"
+AUTOML_INTENT = ROOT / "skills/tao-run-automl/references/automl-intent-algorithms.md"
+SLURM = ROOT / "skills/tao-run-on-slurm"
+BREV = ROOT / "skills/tao-run-on-brev/SKILL.md"
 
 # An s3:// URI in skill text is an example only when its bucket is a placeholder.
 S3_URI = re.compile(r"s3://[^\s\"'`)|,]*")
@@ -50,7 +50,19 @@ NVIDIA_HOST = re.compile(r"(?<![\w.-])((?:[a-z0-9-]+\.)+nvidia\.com)\b")
 
 
 def skill_dirs():
-    return sorted(path.parent for path in SKILLS.glob("*/*/SKILL.md"))
+    found = sorted(path.parent for path in SKILLS.glob("*/SKILL.md"))
+    assert found, f"no skill found directly under {SKILLS}"
+    return found
+
+
+def as_text(data: bytes) -> str | None:
+    """Decode a file as UTF-8 text; None for binary content."""
+    if b"\0" in data:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
 
 
 def shipped_texts(skill_dir: Path):
@@ -59,7 +71,7 @@ def shipped_texts(skill_dir: Path):
         inside = path.relative_to(skill_dir).as_posix()
         if not path.is_file() or builder.left_out(skill_dir.name, inside):
             continue
-        text = builder.as_text(path.read_bytes())
+        text = as_text(path.read_bytes())
         if text is not None:
             yield path, text
 
@@ -101,8 +113,8 @@ def test_shipped_skill_files_name_only_public_registries_and_hosts():
     assert not problems, "\n".join(sorted(problems))
 
 
-KIT = SKILLS / "core/tao-token-efficient-execution"
-AUTOML_REFERENCES = SKILLS / "applications/tao-run-automl/references"
+KIT = SKILLS / "tao-token-efficient-execution"
+AUTOML_REFERENCES = SKILLS / "tao-run-automl/references"
 
 
 def test_nim_provider_builds_in_no_endpoint_and_no_model_id():
@@ -120,20 +132,20 @@ def test_nim_provider_builds_in_no_endpoint_and_no_model_id():
 def test_kit_and_pack_texts_describe_no_site_default():
     """The model, the data image and the endpoint are the user's: required, never an internal default."""
     for path, text in list(shipped_texts(KIT)) + [
-            (cards, cards.read_text(encoding="utf-8")) for cards in sorted(SKILLS.glob("*/*/cards/README.md"))]:
+            (cards, cards.read_text(encoding="utf-8")) for cards in sorted(SKILLS.glob("*/cards/README.md"))]:
         assert not re.search(r"(?i)nvidia-internal|internal default|\bthe default (?:MODEL|`nim/` endpoint)", text), path
     install = " ".join((KIT / "scripts/install.sh").read_text(encoding="utf-8").split())
     assert "MODEL and the nim/ endpoint have no default." in install
     required = {
-        "applications/tao-run-automl/cards/README.md": "`WS`, `VENV`, `MODEL` required, with no default",
-        "applications/tao-run-deft-aoi/cards/README.md": "`WS`, `MODEL` and `DS_IMG` required, with no default",
+        "tao-run-automl/cards/README.md": "`WS`, `VENV`, `MODEL` required, with no default",
+        "tao-run-deft-aoi/cards/README.md": "`WS`, `MODEL` and `DS_IMG` required, with no default",
     }
     for name, sentence in required.items():
         flat = " ".join((SKILLS / name).read_text(encoding="utf-8").split())
         assert sentence in flat, name
         optional = " ".join(re.findall(r"[^.;:]* optional\b", flat))
         assert optional and "`MODEL`" not in optional and "`DS_IMG`" not in optional, (name, optional)
-    deft = " ".join((SKILLS / "applications/tao-run-deft-aoi/cards/README.md").read_text(encoding="utf-8").split())
+    deft = " ".join((SKILLS / "tao-run-deft-aoi/cards/README.md").read_text(encoding="utf-8").split())
     assert ("Ask the user for the image; never guess or substitute one, not even as an example: "
             "show the placeholder `<data-services-image-uri>`.") in deft
 
@@ -164,9 +176,9 @@ def test_automl_texts_do_not_claim_the_runner_has_no_llm_default():
 
 def test_pack_drivers_require_the_image_and_model_instead_of_defaulting():
     """The value comes from the user: no ${VAR:-<something>} for the model or the data image."""
-    packs = sorted(SKILLS.glob("*/*/cards/driver.sh"))
+    packs = sorted(SKILLS.glob("*/cards/driver.sh"))
     assert len(packs) == 2, packs
-    kit = SKILLS / "core/tao-token-efficient-execution"
+    kit = SKILLS / "tao-token-efficient-execution"
     for path in packs + [kit / "scripts/smoke_test.sh"]:
         text = path.read_text(encoding="utf-8")
         for name in ("MODEL", "SMOKE_MODEL", "DS_IMG", "PI_KIT_NIM_BASE_URL"):
@@ -219,7 +231,7 @@ def test_slurm_text_asks_for_partitions_and_says_what_the_cluster_must_provide()
             assert partition[0] in "<$@", (path, partition)
     # No removed name comes back in prose either, in the skill, in the launch preflight
     # paragraph on SLURM, or in the sbatch templates.
-    preflight = ROOT / "skills/core/tao-launch-workflow/references/platform-preflight.md"
+    preflight = ROOT / "skills/tao-launch-workflow/references/platform-preflight.md"
     texts = list(shipped_texts(SLURM)) + [
         (path, path.read_text(encoding="utf-8"))
         for path in [preflight, *sorted((ROOT / "templates/slurm").iterdir())]]

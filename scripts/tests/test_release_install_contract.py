@@ -16,8 +16,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PLUGIN_NAME = "nvidia-tao-toolkit"
 # The last release tag that ships the plugin under its old names.
 LAST_TAG_WITH_OLD_NAMES = (7, 3, 0)
+# A skill belongs to one of these layers. catalog/skill-layers.json records
+# which; the layers are not folders.
+LAYERS = ("applications", "core", "data", "models", "platform")
 # Every file that carries the plugin version; they must always agree.
 VERSIONED_MANIFESTS = (
+    "plugin.json",
     ".claude-plugin/plugin.json",
     ".claude-plugin/marketplace.json",
     ".codex-plugin/plugin.json",
@@ -127,9 +131,9 @@ def test_claude_manifest_declares_no_custom_skill_selector():
 
     NVIDIA's plugin evaluation reads ``.claude-plugin/plugin.json`` and rejects
     any ``skills`` value other than the plugin's own ``./skills`` directory as
-    an unsupported custom skill selector. Listing the layer directories there
-    makes Claude Code load the nested skills but makes the plugin impossible to
-    evaluate.
+    an unsupported custom skill selector. Listing other directories there, as
+    the bank did while its skills sat in layer folders, makes the plugin
+    impossible to evaluate.
     """
     manifest = _load(".claude-plugin/plugin.json")
     declared = manifest.get("skills")
@@ -146,12 +150,12 @@ def test_no_agent_plugins_manifest_while_skills_are_nested():
 
     When that file declares the Agent Plugins schema, the ``skills`` path in
     ``.codex-plugin/plugin.json`` no longer applies and Codex loads only
-    ``skills/<skill>/SKILL.md``. The bank nests skills one level deeper, so
-    adding that manifest silently takes Codex from every skill to none. It may
-    be added only together with a flat ``skills/`` tree.
+    ``skills/<skill>/SKILL.md``. The bank has that manifest, so every skill
+    sits directly under ``skills/``. A skill one level deeper, as in the layer
+    folders the bank had before, would silently disappear from Codex. The
+    manifest and the flat ``skills/`` tree belong together.
     """
-    if not (REPO_ROOT / "plugin.json").exists():
-        return
+    assert "agent-plugins.org" in _load("plugin.json")["$schema"]
     nested = sorted(
         str(p.relative_to(REPO_ROOT))
         for p in _skills_on_disk()
@@ -201,7 +205,7 @@ def test_plugin_tree_has_no_symlinks():
 def test_pas_resolves_published_versions_without_embedding_image_uris():
     versions = yaml.safe_load((REPO_ROOT / "versions.yaml").read_text())
     images = versions["images"]["tao_toolkit"]
-    skill = REPO_ROOT / "skills/applications/tao-run-deft-pas"
+    skill = REPO_ROOT / "skills/tao-run-deft-pas"
     preflight = (skill / "references/preflight.md").read_text()
 
     assert "images.tao_toolkit.deft_pas_pyt" in preflight
@@ -216,9 +220,9 @@ def test_codex_manifest_skills_root_covers_every_skill_on_disk():
     """The README promises Codex parity with Claude Code; the manifest must deliver it.
 
     Codex loads only what sits under the single ``skills`` root in
-    ``.codex-plugin/plugin.json`` — it recurses, so one root is enough, but that
-    root has to contain every ``SKILL.md`` in the bank. Pointing it at
-    ``./skills/core/`` exposed 4 skills of 76.
+    ``.codex-plugin/plugin.json``, so that root has to contain every
+    ``SKILL.md`` in the bank. Pointing it at one layer folder, when layers were
+    folders, exposed 4 skills of 76.
     """
     codex_manifest = json.loads(
         (REPO_ROOT / ".codex-plugin/plugin.json").read_text()
@@ -310,17 +314,68 @@ def test_readme_install_commands_name_what_the_pinned_tag_ships():
     assert (claude_install, codex_install) == expected, f"README pins {pinned}"
 
 
-def test_readme_does_not_hardcode_stale_skill_counts():
+def _readme_tree():
+    """The lines of the repository-structure drawing in README.md."""
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    drawing = re.search(r"^```\n(tao-skill-bank/\n.*?)\n```$", readme, re.S | re.M)
+    assert drawing, "README.md has no repository-structure tree"
+    return drawing.group(1).splitlines()
+
+
+def _entry(line):
+    """The file or folder that a line of the tree draws, without its comment."""
+    return re.sub(r"^[│├└─ ]+", "", line.split("#")[0]).strip()
+
+
+def test_readme_tree_draws_the_flat_layout_without_skill_counts():
     """README once said skills/core/ held 2 skills while it held 4.
 
     The repository-structure tree listed a count per layer; every one of them
     had drifted. Counts are not maintained, so the tree must not carry them.
+    The layers are not folders any more. The tree draws the skills directly
+    under skills/ and names the five layers once, where it draws the file that
+    records the layer of each skill.
     """
-    readme = (REPO_ROOT / "README.md").read_text()
-    layer_lines = [
-        line for line in readme.splitlines()
-        if re.search(r"[├└]── (applications|data|models|platform|core)/", line)
-    ]
-    assert len(layer_lines) == 5, layer_lines
-    stale = [line.strip() for line in layer_lines if re.search(r"#\s*\d+\s", line)]
+    tree = _readme_tree()
+    layer_folders = [line for line in tree if _entry(line).rstrip("/") in LAYERS]
+    assert not layer_folders, layer_folders
+    # skills/ comes last and holds one line: the folder of a skill.
+    assert "└── skills/" in tree and "├── catalog/" in tree, tree
+    below_skills = tree[tree.index("└── skills/") + 1:]
+    assert [_entry(line) for line in below_skills] == ["<skill>/"], below_skills
+    assert all(line.startswith("    ") for line in below_skills)
+
+    # The layers are named on the line of catalog/skill-layers.json, and are its layers.
+    assert sorted(_load("catalog/skill-layers.json")["layers"]) == sorted(LAYERS)
+    recorded = [line for line in tree if _entry(line) == "skill-layers.json"]
+    assert len(recorded) == 1, recorded
+    named = re.findall(r"[a-z]+", recorded[0].partition("#")[2])
+    assert sorted(set(named) & set(LAYERS)) == sorted(LAYERS), recorded
+
+    # What the flat layout put at the root is drawn, and every file drawn there exists.
+    assert "plugin.json" in [_entry(line) for line in tree if line.startswith("├── ")]
+    assert (REPO_ROOT / "plugin.json").is_file()
+    catalog = []
+    for line in tree[tree.index("├── catalog/") + 1:]:
+        if not line.startswith("│   "):
+            break
+        catalog.append(_entry(line))
+    assert {"skill-layers.json", "automl_support.json", "schemas.manifest.json"} <= set(catalog)
+    missing = [name for name in catalog if not (REPO_ROOT / "catalog" / name).is_file()]
+    assert not missing, f"README draws catalog files that do not exist: {missing}"
+
+    stale = [line.strip() for line in tree if re.search(r"#\s*\d+\s|\b\d+\s+skills?\b", line)]
     assert not stale, f"README hardcodes skill counts that will drift: {stale}"
+
+
+def test_readme_names_no_layer_folder():
+    """Every skill path in the README is ``skills/<skill>/``; no layer folder is left."""
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    layered = re.findall(
+        r"skills/(?:%s|<layer>|\{[^}]*\})(?![\w-])[^\s`)]*" % "|".join(LAYERS), readme)
+    assert not layered, f"README names layer folders that do not exist: {layered}"
+    # Each skill folder that the README names is there.
+    named = set(re.findall(r"(?<![\w./-])skills/(tao-[a-z0-9-]+)", readme))
+    assert named, "README names no skill folder"
+    missing = sorted(name for name in named if not (REPO_ROOT / "skills" / name / "SKILL.md").is_file())
+    assert not missing, f"README names skill folders that do not exist: {missing}"

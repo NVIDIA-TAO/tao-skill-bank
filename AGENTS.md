@@ -45,11 +45,11 @@ before image/spec selection, show the backend and rationale, and use its
 packaged planner/contract. An explicit supported backend wins; otherwise apply
 the metadata policy. Never treat one backend as a version of another or
 silently use a legacy top-level action fallback. The shared Cosmos frontend
-uses `skills/models/tao-finetune-cosmos-reason/scripts/cosmos_workflow.py` for
+uses `skills/tao-finetune-cosmos-reason/scripts/cosmos_workflow.py` for
 this step.
 
-0. **Read the task skill.** `skills/models/<arch>/SKILL.md` (network specifics),
-   `skills/data/<name>/SKILL.md` (transforms), or `skills/applications/<name>/SKILL.md`
+0. **Read the task skill.** `skills/<name>/SKILL.md` of the model skill (network specifics),
+   the data skill (transforms), or the application skill
    (workflows that compose model + data + platform — `tao-run-automl`,
    `tao-run-deft-aoi`, `tao-run-deft-pas`, etc.). Get the model facts, data
    format, action parameters, supported-platform contract, and known error
@@ -59,7 +59,7 @@ this step.
 1. **Resolve and preflight the platform.** If the application supports exactly
    one platform, treat that contract as the selection. If it supports several
    and the user did not select one, ask once among its supported installed
-   platforms. Then open `skills/platform/<chosen>/SKILL.md` and run its
+   platforms. Then open `skills/<chosen>/SKILL.md` and run its
    Preflight section. If a missing prerequisite is a small Python helper that
    can be installed with `python -m pip install ...` (for example `boto3` for
    `tao-data-io`), install it in the active environment, report it, and rerun

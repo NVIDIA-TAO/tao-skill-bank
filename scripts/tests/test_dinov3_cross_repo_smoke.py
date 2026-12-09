@@ -183,7 +183,7 @@ def test_ds_stage_request_executes_precomputed_grit_leaf(tmp_path: Path) -> None
 def test_skill_and_runtime_workflow_schemas_are_identical(name) -> None:
     skill_root = Path(__file__).resolve().parents[2]
     skill_schema = json.loads((
-        skill_root / "skills/applications/tao-run-dinov3-ssl-deft/"
+        skill_root / "skills/tao-run-dinov3-ssl-deft/"
         f"references/{name}.schema.json"
     ).read_text(encoding="utf-8"))
     import nvidia_tao_ds.mining.dinov3.workflow as workflow_package

@@ -14,7 +14,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PAS_SCRIPTS = (
-    REPO_ROOT / "skills/applications/tao-run-deft-pas/scripts"
+    REPO_ROOT / "skills/tao-run-deft-pas/scripts"
 )
 sys.path.insert(0, str(PAS_SCRIPTS))
 from checkpoint_contract import (  # noqa: E402

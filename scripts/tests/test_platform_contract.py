@@ -24,12 +24,19 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-PLATFORM_DIR = REPO / "skills/platform"
+sys.path.insert(0, str(REPO / "scripts"))
+
+from skill_layers import layer_skill_dirs  # noqa: E402
+
+SKILLS_DIR = REPO / "skills"
+# skills/ is flat, so the platform layer is the list in catalog/skill-layers.json.
+PLATFORM_SKILL_DIRS = layer_skill_dirs(REPO, "platform")
 
 # Platforms that implement the four-verb execution contract. tao-data-io (S3
 # layer) and tao-setup-nvidia-gpu-host (host preflight) launch nothing by design.
@@ -50,7 +57,24 @@ VERB_PATTERNS = {
 
 
 def _skill_text(name: str) -> str:
-    return (PLATFORM_DIR / name / "SKILL.md").read_text(encoding="utf-8")
+    return (SKILLS_DIR / name / "SKILL.md").read_text(encoding="utf-8")
+
+
+def _platform_markdown() -> list[Path]:
+    """Every Markdown file of every platform skill."""
+    return sorted(
+        path
+        for skill in PLATFORM_SKILL_DIRS
+        for path in skill.rglob("*.md")
+        if "__pycache__" not in path.parts
+    )
+
+
+def test_platform_layer_holds_the_run_platforms():
+    """The layer list must name the run platforms, or the scans below see nothing."""
+    names = {skill.name for skill in PLATFORM_SKILL_DIRS}
+    assert set(RUN_PLATFORMS) <= names, sorted(set(RUN_PLATFORMS) - names)
+    assert all((skill / "SKILL.md").is_file() for skill in PLATFORM_SKILL_DIRS)
 
 
 @pytest.mark.parametrize("platform", RUN_PLATFORMS)
@@ -91,7 +115,7 @@ def test_brev_submit_contract_is_idempotent():
 
 
 # Shell-assigned paths that point into the bank, e.g.
-#   SETUP_SCRIPT="${TAO_SKILL_BANK_ROOT}/skills/platform/.../setup.sh"
+#   SETUP_SCRIPT="${TAO_SKILL_BANK_ROOT}/skills/<skill>/.../setup.sh"
 BANK_PATH_RE = re.compile(
     r"\$\{(?:TAO_SKILL_BANK_PATH|TAO_SKILL_BANK_ROOT|SB|BANK)(?::-[^}]*)?\}"
     r"(/[A-Za-z0-9_./-]+\.(?:sh|py|tmpl|yaml|json|md))"
@@ -100,8 +124,8 @@ BANK_PATH_RE = re.compile(
 
 @pytest.mark.parametrize(
     "skill_md",
-    sorted(p for p in PLATFORM_DIR.rglob("*.md") if "__pycache__" not in p.parts),
-    ids=lambda p: str(p.relative_to(PLATFORM_DIR)),
+    _platform_markdown(),
+    ids=lambda p: str(p.relative_to(SKILLS_DIR)),
 )
 def test_bank_relative_paths_resolve(skill_md):
     """A `$BANK/...`-anchored path in a platform skill must exist in the repo.
@@ -176,7 +200,7 @@ def test_slurm_sqsh_conversion_uses_validated_cpu_resource_profile():
     user's cluster, so the skill names the input and no partition.
     """
     text = _skill_text("tao-run-on-slurm")
-    info = (PLATFORM_DIR / "tao-run-on-slurm" / "references" /
+    info = (SKILLS_DIR / "tao-run-on-slurm" / "references" /
             "skill_info.yaml").read_text()
     assert "sqsh_conversion_partition" not in info
     assert "- name: SLURM_CONVERSION_PARTITION" in info
@@ -192,13 +216,13 @@ def test_slurm_sqsh_conversion_uses_validated_cpu_resource_profile():
 
 def test_slurm_consumes_model_action_lifecycle_without_private_renderers():
     text = _skill_text("tao-run-on-slurm") + (
-        PLATFORM_DIR
+        SKILLS_DIR
         / "tao-run-on-slurm"
         / "references"
         / "slurm-container-execution.md"
     ).read_text(encoding="utf-8")
     guardrails = (
-        PLATFORM_DIR
+        SKILLS_DIR
         / "tao-run-on-slurm"
         / "references"
         / "cosmos-slurm-guardrails.md"
@@ -286,9 +310,7 @@ def test_directly_invoked_scripts_are_executable():
       that was present and correct.
     """
     referenced = set()
-    for skill_md in PLATFORM_DIR.rglob("*.md"):
-        if "__pycache__" in skill_md.parts:
-            continue
+    for skill_md in _platform_markdown():
         referenced.update(DIRECT_EXEC_RE.findall(skill_md.read_text(encoding="utf-8")))
     assert referenced, "no directly-invoked bank scripts found — has the invocation style changed?"
 

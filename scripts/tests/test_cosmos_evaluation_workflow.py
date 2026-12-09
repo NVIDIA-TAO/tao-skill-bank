@@ -17,7 +17,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / "skills" / "models" / "tao-finetune-cosmos-reason"
+SKILL = ROOT / "skills" / "tao-finetune-cosmos-reason"
 SCRIPT = SKILL / "scripts" / "evaluation_workflow.py"
 sys.path.insert(0, str(SKILL / "scripts"))
 
@@ -627,9 +627,7 @@ def test_ready_plan_emits_reusable_backend_isolated_execution_bundle(
     schema = json.loads(
         (
             ROOT
-            / "skills"
-            / "core"
-            / "tao-artifacts"
+            / "skills" / "tao-artifacts"
             / "references"
             / "spec_bundle.schema.json"
         ).read_text(encoding="utf-8")

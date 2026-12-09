@@ -23,7 +23,7 @@ import tao_job_record as jr  # noqa: E402
 
 SCHEMA = json.loads(
     (Path(__file__).resolve().parents[2]
-     / "skills/core/tao-artifacts/references/job_record.schema.json").read_text()
+     / "skills/tao-artifacts/references/job_record.schema.json").read_text()
 )
 
 SECRET = "nvapi-SUPERSECRET123"

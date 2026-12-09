@@ -8,7 +8,8 @@ Mechanical fields (no per-skill judgment required):
   - license: Apache-2.0 AND CC-BY-4.0  (always — required by validator)
   - metadata.author              (from `git log` — top contributors to the file)
   - metadata.version: "0.1"      (default starting version)
-  - compatibility:               (heuristic per layer + presence of container_image)
+  - compatibility:               (heuristic per layer + presence of container_image;
+                                  the layer comes from catalog/skill-layers.json)
   - allowed-tools:               (heuristic — default 'Read Bash'; orchestrators add 'Write')
   - tags:                        (migrated from references/skill_info.yaml; falls back
                                   to layer + skill-name heuristic when absent)
@@ -26,6 +27,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import os
 import re
 import subprocess
@@ -33,6 +35,31 @@ import sys
 from pathlib import Path
 
 import yaml
+
+# Make the sibling module importable when this file is loaded by path or run
+# with "python3 -I". A run as a script writes no __pycache__ here.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
+from skill_layers import load_membership  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+@functools.lru_cache(maxsize=None)
+def _skill_layers() -> dict:
+    """Map every skill name to its layer, from catalog/skill-layers.json."""
+    membership = load_membership(REPO_ROOT) or {}
+    return {name: layer for layer, names in membership.items() for name in names}
+
+
+def layer_of(skill_path: str) -> str:
+    """Layer of the skill at ``.../<skill>/SKILL.md``, or '' when it is not listed.
+
+    Skills are flat (``skills/<skill>/``), so the path no longer carries the layer.
+    """
+    return _skill_layers().get(os.path.basename(os.path.dirname(skill_path)), "")
 
 
 def git_authors(path: str) -> str:
@@ -57,7 +84,7 @@ def git_authors(path: str) -> str:
 
 def compatibility_for(skill_path: str) -> str:
     """Heuristic compatibility line based on layer + skill_info.yaml content."""
-    layer = skill_path.split("/", 1)[0] if "/" in skill_path else ""
+    layer = layer_of(skill_path)
     name = os.path.basename(os.path.dirname(skill_path))
 
     # Platform-specific known values
@@ -110,10 +137,10 @@ def compatibility_for(skill_path: str) -> str:
 # Skills that orchestrate workflows and persist state files — need `Write`.
 # Most other skills only read inputs and shell out (Bash for docker / python / aws).
 _ORCHESTRATOR_PATHS = {
-    "skills/applications/tao-run-deft-aoi",
-    "skills/applications/deft-vcn-aoi",
-    "skills/applications/tao-run-automl",
-    "skills/applications/tao-train-single-step",
+    "skills/tao-run-deft-aoi",
+    "skills/deft-vcn-aoi",
+    "skills/tao-run-automl",
+    "skills/tao-train-single-step",
 }
 
 
@@ -159,15 +186,14 @@ def tags_for_skill(skill_path: str, fm: dict) -> tuple[list, str]:
             pass
 
     # 3. Heuristic — layer + skill name
-    parts = skill_path.split("/")
-    if len(parts) >= 2:
-        layer = parts[0].rstrip("s")  # 'models' → 'model'
-        name = parts[1]  # 'visual-changenet'
+    layer = layer_of(skill_path).rstrip("s")  # 'models' → 'model'
+    name = os.path.basename(os.path.dirname(skill_path))  # 'tao-train-visual-changenet'
+    if name:
         # Split skill name on hyphens, drop "deft-aoi-" prefix if present
         name_parts = name.split("-")
         if name_parts[:2] == ["deft", "aoi"]:
             name_parts = name_parts[2:]
-        tags = [layer] + [p for p in name_parts if len(p) > 1]
+        tags = ([layer] if layer else []) + [p for p in name_parts if len(p) > 1]
         # Dedupe, preserve order
         seen = set()
         out = []
@@ -302,8 +328,7 @@ def main():
     parser.add_argument("--apply", action="store_true", help="Apply changes (otherwise dry-run)")
     args = parser.parse_args()
 
-    repo_root = Path(__file__).parent.parent
-    os.chdir(repo_root)
+    os.chdir(REPO_ROOT)
 
     skill_mds = []
     for path in Path(".").rglob("SKILL.md"):

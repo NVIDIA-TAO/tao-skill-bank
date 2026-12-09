@@ -21,7 +21,7 @@ import pytest
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
-SKILL = REPO / "skills/models/tao-train-sparse4d"
+SKILL = REPO / "skills/tao-train-sparse4d"
 INFO = yaml.safe_load((SKILL / "references/skill_info.yaml").read_text())
 ACTIONS = tuple(INFO["actions"])
 NORMALIZER = SKILL / "scripts/normalize_depth_paths.py"

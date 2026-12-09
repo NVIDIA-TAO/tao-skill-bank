@@ -13,7 +13,7 @@ import pytest
 
 SCRIPT = (
     Path(__file__).resolve().parents[2]
-    / "skills/platform/tao-setup-nvidia-gpu-host/scripts/setup-nvidia-gpu-host.sh"
+    / "skills/tao-setup-nvidia-gpu-host/scripts/setup-nvidia-gpu-host.sh"
 )
 
 

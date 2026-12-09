@@ -15,9 +15,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = (
     REPO
-    / "skills"
-    / "applications"
-    / "tao-run-deft-pas"
+    / "skills" / "tao-run-deft-pas"
     / "scripts"
     / "check_pas_credentials.py"
 )

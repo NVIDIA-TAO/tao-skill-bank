@@ -1,4 +1,9 @@
 ---
+# New skill: copy this folder to skills/<skill-name>/ (skills are flat, there is
+# no layer folder) and add <skill-name> to the list of its layer (applications,
+# core, data, models or platform) in catalog/skill-layers.json, which records
+# the layer of every skill. See docs/authoring.md for the other steps. Delete
+# this comment when done.
 name: REPLACE-WITH-SKILL-NAME
 description: >-
   One-to-three-sentence description of what the skill does and when to use it.

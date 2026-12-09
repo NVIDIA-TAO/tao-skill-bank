@@ -22,7 +22,7 @@ import tomllib
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / "skills" / "models" / "tao-finetune-cosmos-reason"
+SKILL = ROOT / "skills" / "tao-finetune-cosmos-reason"
 sys.path.insert(0, str(SKILL / "scripts"))
 
 
@@ -835,12 +835,23 @@ def test_huggingface_revision_is_resolved_from_main_without_user_sha(monkeypatch
         def read(self):
             return json.dumps({"sha": resolved_sha}).encode()
 
-    def fake_urlopen(request, timeout):
-        captured["url"] = request.full_url
-        captured["timeout"] = timeout
-        return Response()
+    class Opener:
+        def open(self, request, timeout):
+            captured["url"] = request.full_url
+            captured["timeout"] = timeout
+            return Response()
 
-    monkeypatch.setattr(workflow.urllib.request, "urlopen", fake_urlopen)
+    def fake_build_opener(*handlers):
+        captured["handlers"] = handlers
+        return Opener()
+
+    def no_urlopen(*_args, **_kwargs):
+        raise AssertionError("the revision is resolved through the opener")
+
+    # The script opens the URL through an opener with its own redirect handler,
+    # so the opener is what the test replaces. Nothing here reaches the network.
+    monkeypatch.setattr(workflow.urllib.request, "build_opener", fake_build_opener)
+    monkeypatch.setattr(workflow.urllib.request, "urlopen", no_urlopen)
     resolution = workflow.resolve_huggingface_revision(
         "nvidia/Cosmos3-Nano",
         env={},
@@ -854,6 +865,7 @@ def test_huggingface_revision_is_resolved_from_main_without_user_sha(monkeypatch
     }
     assert captured["url"].endswith("/api/models/nvidia/Cosmos3-Nano/revision/main")
     assert captured["timeout"] == 30
+    assert captured["handlers"] == (workflow._SameOriginAuthRedirectHandler,)
 
     resolution = workflow.resolve_huggingface_revision(
         "hf_model://nvidia/Cosmos3-Nano",
@@ -862,6 +874,31 @@ def test_huggingface_revision_is_resolved_from_main_without_user_sha(monkeypatch
     )
     assert resolution["repo_id"] == "nvidia/Cosmos3-Nano"
     assert resolution["resolved_revision"] == resolved_sha
+
+
+def test_huggingface_token_is_not_sent_to_another_origin_on_redirect():
+    """A redirect keeps the Authorization header only on the same scheme and host."""
+    # Assembled at run time so that scanners do not read a fixture as a credential.
+    bearer = "Bearer " + "-".join(("not", "a", "token"))
+    start = "https://huggingface.co/api/models/nvidia/Cosmos3-Nano/revision/main"
+    request = workflow.urllib.request.Request(
+        start, headers={"Accept": "application/json", "Authorization": bearer}
+    )
+    handler = workflow._SameOriginAuthRedirectHandler()
+
+    def redirected(new_url):
+        return handler.redirect_request(request, None, 302, "Found", {}, new_url)
+
+    same_origin = redirected("https://huggingface.co/api/models/nvidia/Cosmos3-Nano")
+    assert same_origin.get_header("Authorization") == bearer
+    for elsewhere in (
+        "https://example.com/api/models/nvidia/Cosmos3-Nano",
+        "http://huggingface.co/api/models/nvidia/Cosmos3-Nano",
+    ):
+        other_origin = redirected(elsewhere)
+        assert other_origin.full_url == elsewhere
+        assert other_origin.get_header("Authorization") is None
+        assert other_origin.get_header("Accept") == "application/json"
 
 
 def test_user_friendly_hub_tag_is_resolved_and_sealed_in_training_plan(
@@ -901,13 +938,15 @@ def test_user_friendly_hub_tag_is_resolved_and_sealed_in_training_plan(
 
 
 def test_explicit_hub_commit_is_accepted_without_network(monkeypatch):
-    monkeypatch.setattr(
-        workflow.urllib.request,
-        "urlopen",
-        lambda *_args, **_kwargs: pytest.fail(
-            "commit SHA should not require Hub lookup"
-        ),
-    )
+    # The lookup goes through build_opener now; urlopen stays guarded as well.
+    for name in ("build_opener", "urlopen"):
+        monkeypatch.setattr(
+            workflow.urllib.request,
+            name,
+            lambda *_args, **_kwargs: pytest.fail(
+                "commit SHA should not require Hub lookup"
+            ),
+        )
     revision = "C" * 40
     resolution = workflow.resolve_huggingface_revision(
         "nvidia/Cosmos3-Nano",
@@ -3277,7 +3316,7 @@ def test_terminal_success_average_does_not_displace_weighted_event():
 
 
 def test_brev_contract_is_retry_safe():
-    brev = (ROOT / "skills" / "platform" / "tao-run-on-brev" / "SKILL.md").read_text()
+    brev = (ROOT / "skills" / "tao-run-on-brev" / "SKILL.md").read_text()
     assert "grep -qx ok" in brev
     assert "docker inspect '$JOB_ID'" in brev
 

@@ -7,8 +7,9 @@ An agent starts these scripts from the user's project, often as
 ``python3 -I <script>`` (isolated mode, which leaves the folder of the script off
 the import path), and on a Python that may lack PyYAML. A helper then prints its
 help or one line that names the missing package, never a traceback, and leaves
-no ``__pycache__`` in the plugin folder. test_plugin_package.py runs the same
-checks on the generated package.
+no ``__pycache__`` in the plugin folder. The package ships byte copies of these
+scripts (test_plugin_package.py holds it to that), so what passes here holds
+for the package too.
 """
 
 import os

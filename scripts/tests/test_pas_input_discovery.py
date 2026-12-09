@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[2]
-SCRIPT = REPO / "skills/applications/tao-run-deft-pas/scripts/discover_pas_inputs.py"
+SCRIPT = REPO / "skills/tao-run-deft-pas/scripts/discover_pas_inputs.py"
 SPEC = importlib.util.spec_from_file_location("discover_pas_inputs", SCRIPT)
 assert SPEC and SPEC.loader
 discovery = importlib.util.module_from_spec(SPEC)

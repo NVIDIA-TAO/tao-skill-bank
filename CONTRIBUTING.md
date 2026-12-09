@@ -158,6 +158,35 @@ pre-commit run --from-ref origin/main --to-ref HEAD
 pre-commit run --all-files
 ```
 
+On a branch that carries the plugin package, `plugins/nvidia-tao-toolkit/`,
+the Static Tests workflow also requires that folder to equal the repository. If
+you add a skill or change a file the package ships (a skill file, a shipped
+helper under `scripts/`, `versions.yaml`, `AGENTS.md`, `templates/k8s`,
+`templates/slurm`, `catalog/`), run
+`python3 scripts/build_plugin_package.py --force` in the same pull request and
+commit the result. The forced copy removes `plugin.oms.sig`, which is
+expected: the folder is verified and signed again.
+`python3 scripts/build_plugin_package.py --check` shows what differs. See
+"Plugin package for verification" in [`docs/maintenance.md`](docs/maintenance.md).
+
+### After pulling the flat layout into an older clone
+
+Skills used to sit in layer folders, `skills/<layer>/<skill>/`. A clone made
+before they moved to `skills/<skill>/` keeps whatever git does not track in the
+five old layer folders, for example `__pycache__` or a virtualenv. Until those
+folders are gone, the helper scripts under `scripts/` find no skill of that
+layer. List what is left, move anything you want to keep to `skills/<skill>/`
+(for example `skills/applications/tao-run-deft-aoi/.venv` to
+`skills/tao-run-deft-aoi/.venv`), then delete the five folders:
+
+```bash
+git status --short --ignored skills/applications skills/core skills/data skills/models skills/platform
+```
+
+A plugin installed from that clone by path must be installed again afterwards,
+because the installed copy carries the folders. `scripts/validate-skills.sh`
+and the session-start hook report a leftover layer folder.
+
 ## Dependency changes
 
 Changes to dependency manifests, lockfiles and Dockerfiles are blocked at commit

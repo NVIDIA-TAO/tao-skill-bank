@@ -19,7 +19,7 @@ resolve_tao_model = importlib.import_module("resolve_tao_model")
 list_tao_models = importlib.import_module("list_tao_models")
 
 COSMOS_SKILL = (
-    ROOT / "skills" / "models" / "tao-finetune-cosmos-reason"
+    ROOT / "skills" / "tao-finetune-cosmos-reason"
 )
 COSMOS_SKILL_INFO_PATH = COSMOS_SKILL / "references" / "skill_info.yaml"
 COSMOS_SKILL_INFO = resolve_tao_model.load_yaml(COSMOS_SKILL_INFO_PATH)
@@ -121,8 +121,8 @@ def test_cosmos_consumers_do_not_use_a_versions_image_key():
     legacy_key = "images.tao_toolkit." + "cosmos_rl"
     offenders = []
     for root in (
-        ROOT / "skills" / "applications" / "tao-run-deft-aoi-cosmos3",
-        ROOT / "skills" / "applications" / "tao-run-inference-service",
+        ROOT / "skills" / "tao-run-deft-aoi-cosmos3",
+        ROOT / "skills" / "tao-run-inference-service",
     ):
         for path in root.rglob("*"):
             if path.is_file() and path.suffix in {".md", ".yaml", ".yml"}:

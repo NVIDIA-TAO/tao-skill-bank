@@ -28,6 +28,14 @@ from typing import Any
 
 import yaml
 
+# Make the sibling module importable when this file is loaded by path or run
+# with "python3 -I". A run as a script writes no __pycache__ here.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
+from skill_layers import layer_file, layer_skill_dirs  # noqa: E402
+
 
 CORE_MODULE_ALIASES = {
     "depth_net_mono": "depth_net",
@@ -526,7 +534,7 @@ def build_support_summary(manifests: list[dict[str, Any]]) -> dict[str, Any]:
 
     return {
         "schema_version": 1,
-        "support_rule": "AutoML is enabled at model level; runnable AutoML for an action also requires skills/models/<network>/schemas/<action>.schema.json to be packaged and valid.",
+        "support_rule": "AutoML is enabled at model level; runnable AutoML for an action also requires skills/<network>/schemas/<action>.schema.json to be packaged and valid.",
         "supported": sorted(supported, key=lambda item: item["model"]),
         "unsupported": sorted(unsupported, key=lambda item: item["model"]),
     }
@@ -539,11 +547,12 @@ def main() -> int:
     skill_bank = args.skill_bank.expanduser().resolve()
     sys.path.insert(0, str(tao_core))
 
-    models_root = skill_bank / "skills" / "models"
     selected = set(args.model)
     manifests = []
 
-    for model_dir in sorted(path for path in models_root.iterdir() if path.is_dir()):
+    # Skills are flat (skills/<skill>/), so the model layer is the list in
+    # catalog/skill-layers.json, not a folder. Other layers are never walked.
+    for model_dir in layer_skill_dirs(skill_bank, "models"):
         if selected and model_dir.name not in selected:
             continue
         if not (model_dir / "config.json").exists():
@@ -563,8 +572,10 @@ def main() -> int:
             for manifest in manifests
         },
     }
-    dump_json(skill_bank / "skills" / "models" / "schemas.manifest.json", summary)
-    dump_json(skill_bank / "skills" / "models" / "automl_support.json", build_support_summary(manifests))
+    # The two model-layer manifests live in catalog/ next to skill-layers.json.
+    schemas_manifest = layer_file(skill_bank, "models", "schemas.manifest.json")
+    dump_json(schemas_manifest, summary)
+    dump_json(layer_file(skill_bank, "models", "automl_support.json"), build_support_summary(manifests))
 
     generated_actions = sum(len(manifest["actions"]) for manifest in manifests)
     failed_actions = sum(len(manifest["failures"]) for manifest in manifests)
@@ -573,7 +584,7 @@ def main() -> int:
         f"{failed_actions} action(s) failed."
     )
     if failed_actions:
-        print(f"See {(skill_bank / 'skills' / 'models' / 'schemas.manifest.json')}")
+        print(f"See {schemas_manifest}")
     return 0 if generated_actions else 1
 
 

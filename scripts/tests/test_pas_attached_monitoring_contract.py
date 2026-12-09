@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PAS = ROOT / "skills" / "applications" / "tao-run-deft-pas"
+PAS = ROOT / "skills" / "tao-run-deft-pas"
 
 
 def test_skill_forbids_final_response_while_run_is_nonterminal():
