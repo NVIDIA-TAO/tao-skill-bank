@@ -28,3 +28,4 @@ rules:
   - id: "SSD-3"
     path: "references/output-structure.md"
     reason: "Reviewed (#67): documents the RCA hook copying the session transcript into the user's own local report directory for reproducibility; no network egress. Raised with the skill owner."
+# Flat layout: this skill sits at skills/tao-analyze-changenet-rca/.
