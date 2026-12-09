@@ -19,4 +19,7 @@ rules:
   - id: "TP4"
     path: "SKILL.md"
     reason: "Reviewed FP: the scanner compares the description with one bundled file at a time. The description covers InternVideo2-CLIP train, evaluate, inference, export and TensorRT deployment, which run in the two pinned TAO containers. Each of the six findings points at one documented snippet in SKILL.md or references/tao-deploy-video-clip.md (the image pull, the host preflight checks, the environment setup, the Docker options and the command list), so they report that a snippet is narrower than the description, not behaviour the skill hides."
+  - id: "SQP-2"
+    path: "references/spec_template_export.yaml"
+    reason: "Reviewed FP: The value is the toolkit's public placeholder for a required spec field in a starter template, not a secret; it protects nothing in this workflow because the checkpoint and the exported ONNX file are unencrypted. Real credentials are handled separately and documented in the skill's Credentials section."
 # Flat layout: this skill sits at skills/tao-finetune-video-clip/.

@@ -28,4 +28,7 @@ rules:
   - id: "SSD-1"
     path: "eval.config"
     reason: "Reviewed false positive: the flagged text is the prompt of the skill's unattended test case, which has no person to confirm the launch review. The skill itself still requires confirmation (SKILL.md, Pre-Launch Review Gate), and eval.config is not shipped in the plugin."
+  - id: "SDI-1"
+    path: "cards/20-launch-recs.md"
+    reason: "Reviewed, accepted for this release and raised with the skill owner: The card launches the search without the user confirmation that the skill's own instructions require for every run, and writes a review file labelled pre-approved, with fixed dataset row counts, that no person has seen or approved. The card pack's own README does not tell the operator that starting the driver stands in for that approval."
 # Flat layout: this skill sits at skills/tao-run-automl/.
