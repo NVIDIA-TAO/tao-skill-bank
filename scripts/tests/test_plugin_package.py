@@ -645,3 +645,22 @@ def test_setup_skill_adds_and_removes_the_identity_as_its_commands_say(bank, tmp
     assert removal != commands
     assert _bash(removal, project, home, bank=bank).returncode == 0
     assert list(project.iterdir()) == [] and list(home.iterdir()) == []
+
+
+def test_per_skill_evaluation_suites_may_differ_and_a_copy_leaves_them(source):
+    """Per-skill signing changes them; the package keeps the copy it was verified with."""
+    package, folder = builder.plan(source), _folder(source)
+    builder.write(package, folder)
+    (folder / "plugin.oms.sig").write_text("signature\n")
+    suite = source / "skills/tao-alpha/evals/evals.json"
+    suite.write_text('[{"id": "reworded"}]\n')
+    package = builder.plan(source)
+    assert builder.not_compared("skills/tao-alpha/evals/evals.json")
+    assert not builder.not_compared("evals/evals.json")
+    assert not builder.not_compared("skills/tao-alpha/SKILL.md")
+    assert builder.check(package, folder) == []
+    assert builder.write(package, folder) == []
+    assert (folder / "skills/tao-alpha/evals/evals.json").read_text() == "[]\n"
+    assert (folder / "plugin.oms.sig").exists()
+    (folder / "skills/tao-alpha/evals/evals.json").unlink()
+    assert builder.check(package, folder) == ["missing: skills/tao-alpha/evals/evals.json"]
