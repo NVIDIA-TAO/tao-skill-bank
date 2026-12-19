@@ -114,3 +114,36 @@ actual number added by DEFT at that round. Keep the same optimizer budget,
 input order convention, inference settings, held-out data and checkpoint
 policy. If early stopping prevents an exact match, report the actual
 budgets instead of claiming equal compute. Measure zero-shot separately.
+
+## Native output formats
+
+Use Python with NumPy and PyArrow for mining. For the single-shard 7.2
+Framework evaluator, pass the action's sole `**/general/results.json` as RAW.
+Check Docker exit and the output before committing. A direct Docker
+TAO_API_JOB_ID warning may affect status logging only. The typed submitter
+mounts a compatibility bridge only for the affected 7.2 image digest.
+
+```bash
+python3 scripts/native_results.py answers "$ANNOTATION" "$RAW" "$JOB/answers.json"
+```
+
+For each targeted iteration set D to iterN/mining. Use the same SigLIP
+encoder for Proxy error AOIs and unused pool AOIs. Preserve both embedding
+tables as target_embeddings.parquet and source_embeddings.parquet, and the
+native deduplicated neighbors as mined_raw.parquet. Write D/mapping.json
+with these four keys (example values below). Use the exact filepath column
+as keys, mapping pool paths to original AOI strings and query paths to
+Proxy IDs. Record the approved topn and cosine floor before evaluation.
+
+```json
+{"paths":{"/data/images/m.png":"images/m.png"},"queries":{"/data/images/p.png":"p"},"topn":1,"floor":0.9}
+```
+
+```bash
+python3 scripts/native_results.py matches "$D/mapping.json" "$D" "$D/similarity.json"
+```
+
+The converter recomputes cosine scores and intersects each query's top
+neighbors with the native hits. Apply the same-class and history filters
+in the mine step. Retain the outputs and record any shortfall. In a
+matched comparison, defer every Benchmark job until all arms are locked.

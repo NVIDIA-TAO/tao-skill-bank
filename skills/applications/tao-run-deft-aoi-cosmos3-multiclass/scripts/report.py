@@ -29,6 +29,14 @@ def table(headers, rows):
 
 def render(root, state):
     root = Path(root)
+    def model_path(value):
+        if not value or value == "base model":
+            return value or "待驗證"
+        path = Path(value)
+        if path.is_relative_to(root):
+            return str(path.relative_to(root))
+        return f"共用模型 · {path.name}（完整位置見 deft_state.json）"
+
     parts = [
         """<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -48,7 +56,7 @@ th{background:#e7efeb}code{overflow-wrap:anywhere}p{overflow-wrap:anywhere}
     outcome = ("達標" if final["passed"] else "未達標") if final else "尚無最終評估"
     parts.append(f"<p>Benchmark · {outcome}　｜　執行狀態 {esc(state['status'])}</p>")
     parts.append(
-        f"<p>{esc(state['reason'])}</p><p>目前最佳模型 <code>{esc(state.get('best', '—'))}</code></p>"
+        f"<p>{esc(state['reason'])}</p><p>目前最佳模型 <code>{esc(model_path(state.get('best', '—')))}</code></p>"
     )
     parts.append(
         "<p>OK 代表 Normal。每種缺陷單獨判定。— 代表無法計算。Proxy 用於選模型。</p></header>"
@@ -129,7 +137,7 @@ th{background:#e7efeb}code{overflow-wrap:anywhere}p{overflow-wrap:anywhere}
                         v["added"],
                         v["total"],
                         v["distribution"],
-                        v.get("checkpoint", "待驗證"),
+                        model_path(v.get("checkpoint")),
                     ]
                     for key, v in state["training"].items()
                 ),
@@ -137,6 +145,22 @@ th{background:#e7efeb}code{overflow-wrap:anywhere}p{overflow-wrap:anywhere}
         )
     else:
         parts.append("<p>尚未選樣或訓練。</p>")
+    skipped = []
+    for i in range(1, state["max_iterations"] + 1):
+        key = f"iter{i}"
+        stage = state["training"].get(key)
+        if not stage:
+            skipped.append(f"{key} 選樣、訓練及評估")
+        elif "checkpoint" not in stage:
+            skipped.append(f"{key} 訓練及評估")
+        elif key not in state["proxy"]:
+            skipped.append(f"{key} 評估")
+    if "baseline" not in state["proxy"]:
+        skipped.insert(0, "起始評估")
+    if not final:
+        skipped.append("Benchmark")
+    if skipped:
+        parts.append("<p>尚未完成或略過的階段　" + esc("、".join(skipped)) + "</p>")
     parts.append("</section></html>")
     target = root / "DEFT_REPORT.html"
     tmp = target.with_suffix(".tmp")
