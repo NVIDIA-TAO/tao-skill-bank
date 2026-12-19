@@ -2,7 +2,7 @@
 
 適用於 `tao-run-deft-aoi-cosmos3-multiclass`。每筆輸入是一張 AOI 待測圖和一張 Golden 參考圖，模型回答正常或一個缺陷代碼。
 
-> 適用環境　單機單張 NVIDIA GPU、Docker、Cosmos Framework 7.2 和 TAO Data Services 7.3。已用訓練池內的獨立小樣本驗證。實際效能須用自己的獨立 Benchmark 判定。
+> 適用環境　單機單張 NVIDIA GPU、Docker、Cosmos Framework 7.2 和 TAO Data Services 7.3。已完成訓練池內的小樣本驗收與 DeepPCB 正式比較。實際效能須用自己的獨立 Benchmark 判定。
 
 ## 1. 準備工作區
 
@@ -86,14 +86,14 @@ workspace/
 | 初始化 | `deft_state.json`、`run.log`、`DEFT_REPORT.html` | 先確認本次目標與狀態。執行中的報告只是目前進度。 |
 | 初始評估 | `baseline/proxy/predictions.json`、`metrics.json` | 基礎模型或共用起始 LoRA 的逐筆答案與指標。 |
 | 選樣 | `iter1/mining/selected.json` | 本輪新增的待測圖、對應 Proxy 錯誤 ID、相似度與優先次序。 |
-| 選樣證據 | `iter1/mining/similarity.json`、`mining_history_summary.json` | 前者將池中路徑連到錯誤 ID 與餘弦相似度，後者記錄去重。隨機對照不計算相似度。 |
+| 選樣證據 | `iter1/mining/similarity.json`、`mining_history_summary.json` | 前者將池中路徑連到錯誤 ID 與餘弦相似度，後者記錄去重。 |
 | 組訓練集 | `iter1/assemble/train.json` | 本輪實際訓練清單，含先前保留的樣本。第二輪起累積數量通常大於本輪新增量。 |
 | LoRA 訓練 | `iter1/train/` | 完成後檢查模型 checkpoint 和訓練設定。僅有空目錄無法證明訓練成功。 |
 | 再評估 | `iter1/proxy/predictions.json`、`metrics.json` | 查看各類別變化、混淆矩陣和錯誤 ID，決定是否繼續。 |
 | 最終驗證 | `benchmark/predictions.json`、`benchmark/metrics.json` | 使用選定模型。最好的模型可能是較早輪次或基礎模型。 |
 | 完成 | `DEFT_REPORT.html` | 直接用瀏覽器開啟。先看 Benchmark 判定，再追溯各輪。 |
 
-本次小樣本中，初始 Proxy 有 6 筆錯誤。SigLIP 從 35 筆候選中為每個錯誤找 5 個近鄰，去重後剩 15 筆。相似度至少 0.90 的有 4 筆，同類且可用的有 2 筆，所以第一輪使用 2 筆。沒有額外合成影像。這只是檔案核對範例。若要做公平比較，請讓隨機組每輪新增相同筆數，並共用起始權重。
+本次小樣本中，初始 Proxy 有 6 筆錯誤。SigLIP 從 35 筆候選中為每個錯誤找 5 個近鄰，去重後剩 15 筆。相似度至少 0.90 的有 4 筆，同類且可用的有 2 筆，所以第一輪使用 2 筆。沒有額外合成影像。這只是檔案核對範例。
 
 若初始 Proxy 就達標，可以直接進入 Benchmark，沒有 `iter1/train/` 是正常的。若候選池已無合適樣本、提早達標或到達輪數上限，後續輪次不會建立。若工作失敗，已完成的階段仍保留，尚未執行的階段不會有結果。
 
@@ -167,3 +167,19 @@ fi
 2. 看 Benchmark 的實測值與門檻。Normal Precision 是預測為 OK 的樣本中，實際為 OK 的比例。每類 Recall 是該真實類別中被正確分類的比例。留意分母，尤其是樣本少的類別。
 3. 混淆矩陣以列表示真實類別，以欄表示模型答案。缺陷列落在 OK 欄代表漏檢。落在另一個缺陷欄代表錯分。INVALID 代表無法辨識答案。「—」代表無法計算。
 4. 要追查某筆結果，可用錯誤 ID 搜尋對應的 JSON 和影像。請用 Proxy 的錯誤分析下一輪，保留 Benchmark 作獨立驗證。
+
+## 6. DeepPCB 三組比較範例
+
+開啟結果根目錄的 `DEFT_REPORT.html`，或讀取同一目錄的 `comparison.csv`。這次比較使用相同的 165 對 Benchmark。每組的「訓練對數」是截至所選模型使用過的不同影像對數，「累計步數」包含沿用的起始訓練。ZS 的 0 代表沒有在本資料集微調。
+
+| 方法 | 訓練對數 | 累計步數 | 模型來源 |
+|---|---:|---:|---|
+| ZS | 0 | 0 | 原始 Cosmos3 Nano，直接推論 |
+| LoRA | 440 | 440 | 事先固定的起始 checkpoint，`seed/train/` 下的 `iter_000000440` |
+| DEFT | 473 | 1848 | 由 LoRA 接續訓練，依 Proxy 選出第三輪，`targeted/iter3/train/` 下的 `iter_000000473` |
+
+DEFT 三輪分別新增 26、3、4 對。每輪在累計清單訓練一遍，因此共更新 440 + 466 + 469 + 473 = 1,848 步。最後一個 checkpoint 名稱中的 473 只代表第三輪的更新步數。
+
+**如何解讀差異**　DEFT 比 LoRA 多用了 33 對與 1,408 步。選樣、資料量與訓練步數都不同，因此無法把整體差異單獨歸因於選樣。每類缺陷只有 15 對，一筆就影響 6.67 個百分點。請同時看漏檢、各類錯分和 Normal Recall。
+
+**核對來源**　先核對 `seed_lock.json` 指定的 LoRA 權重與 `locked.json` 的 DEFT 選模，再查 `zero/benchmark/`、`seed/benchmark/`、`targeted/benchmark/` 下的 `metrics.json` 和 `predictions.json`。每個不同的 checkpoint 僅做一次最終評估。若已有相同 checkpoint 與相同資料、設定的完整結果，直接重用。勿依 Benchmark 成績更換模型。
