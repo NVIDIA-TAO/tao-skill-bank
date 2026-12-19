@@ -72,7 +72,7 @@ def evaluate(records, predictions, labels, goals):
                     "gap": max(0, target - value) if value is not None else 1.0,
                 }
             )
-    return {
+    result = {
         "scores": scores,
         "confusion": matrix,
         "checks": checks,
@@ -80,13 +80,24 @@ def evaluate(records, predictions, labels, goals):
         "mistakes": mistakes,
         "invalid": sum(line[INVALID] for line in matrix.values()),
     }
+    if goals[0]["class"] == "all_defects":
+        result["primary_count"] = len(labels) - int("OK" in labels)
+    return result
 
 
-def rank(result):
-    goal, *constraints = result["checks"]
-    unmet = [item["gap"] for item in constraints if not item["pass"]]
-    primary = goal["value"] if goal["value"] is not None else -1
+def rank(result, goals=None):
+    """Keep every class of a grouped primary goal in the objective."""
     scores = result["scores"]
+    count = result.get("primary_count", 1)
+    # Pre-change states store the original goals outside the per-round results.
+    if goals and goals[0]["class"] == "all_defects":
+        count = len(scores) - int("OK" in scores)
+    checks = result["checks"]
+    if not 1 <= count <= len(checks):
+        raise ValueError("invalid primary KPI group size")
+    unmet = [item["gap"] for item in checks[count:] if not item["pass"]]
+    primary = min(item["value"] if item["value"] is not None else -1
+                  for item in checks[:count])
     worst = min((v["recall"] or 0 for k, v in scores.items() if k != "OK"), default=0)
     return (
         not unmet,

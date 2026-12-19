@@ -29,7 +29,7 @@ AnomalyGen. Never submit proxy or benchmark records for training.
 
 Collect unresolved decisions together. Show platform, GPU allocation, model,
 network mode, authorized training source, maximum rounds, sample budget,
-ordered goals and output directory. Honor explicit settings. Get the normal
+ordered goals, epochs per round and output directory. Honor explicit settings. Get the normal
 preflight confirmation before starting GPU work. Do not ask users for TOML.
 Explain that words like Normal map to OK and each defect maps to its exact
 NG CODE. Never assume a customer's threshold from example data.
@@ -40,6 +40,9 @@ Create a unique results directory R under WS for an approved new run.
 Save goals.json as an array, primary first, then constraints. Use exact
 class names, Normal, or all_defects (minimum across classes). Each entry
 has class, metric (precision, recall or f1), target in [0,1] and operator >=.
+When all_defects is first, rank the entire group by its lowest class score.
+The remaining goals are constraints. Use a fresh results directory for new
+goals and keep any locked Benchmark decision unchanged.
 For example only, use the following for a two-goal 98% / 90% request.
 
 ```json
@@ -85,7 +88,10 @@ prediction, score or checkpoint may be invented. Keep dry runs separate.
    is cumulative. Do not insert extra rows.
 3. **train** — Use scripts/render_cfw_sft.py and scripts/submit_cfw_train.py
    on iterN/assemble/train.json, writing to iterN/train. Use the supplied
-   Cosmos Framework templates and typed adapter. Use the preceding DCP
+   Cosmos Framework templates and typed adapter. Pass the agreed epoch
+   count explicitly to the training renderer. The DeepPCB example uses
+   `--num-epochs 1` for each cumulative list. Verify the rendered step
+   budget before submission. Use the preceding DCP
    for continuation. Only after verified training success and a usable DCP
    run `python3 scripts/deft.py train --results "$R" --checkpoint "$DCP"`.
 4. **benchmark** — Freeze the model named by best_label and best in the

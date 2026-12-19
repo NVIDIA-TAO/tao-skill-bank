@@ -59,3 +59,27 @@ class NativeTests(unittest.TestCase):
         bad = evaluate(rows, pred, labels, goals)
         self.assertFalse(bad["passed"])
         self.assertGreater(rank(good), rank(bad))
+
+    def test_rank_grouped_primary(self):
+        labels = ["OK", "NG A", "NG B"]
+        rows = [{"id": f"{c}-{i}", "conversations": [{"value": c}]}
+                for c in labels for i in range(100)]
+        group = {"class": "all_defects", "metric": "recall", "target": .9}
+        guard = {"class": "Normal", "metric": "recall", "target": .8}
+
+        def result(a, b, ok=100, goals=(group,)):
+            counts = {"NG A": a, "NG B": b, "OK": ok}
+            pred = {f"{c}-{i}": c if i < n else None
+                    for c, n in counts.items() for i in range(100)}
+            return evaluate(rows, pred, labels, goals)
+
+        self.assertGreater(rank(result(89, 89)), rank(result(10, 100)))
+        self.assertEqual(rank(result(10, 100)), rank(result(100, 10)))
+        self.assertGreater(rank(result(90, 90)), rank(result(89, 100)))
+        goals = [group, guard]
+        self.assertGreater(rank(result(89, 89, 80, goals)),
+                           rank(result(99, 99, 79, goals)))
+        # An older saved evaluation has only the per-class checks.
+        saved = result(10, 100, 80, goals)
+        saved.pop("primary_count", None)
+        self.assertEqual(rank(saved, goals), rank(result(10, 100, 80, goals)))

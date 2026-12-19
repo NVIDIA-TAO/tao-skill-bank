@@ -164,7 +164,10 @@ def step(args, root):
                 )
             else:
                 state["proxy"][label] = result
-                best = max(state["proxy"], key=lambda key: rank(state["proxy"][key]))
+                best = max(
+                    state["proxy"],
+                    key=lambda key: rank(state["proxy"][key], state["goals"]),
+                )
                 state["best_label"] = best
                 state["best"] = (
                     "base model"
