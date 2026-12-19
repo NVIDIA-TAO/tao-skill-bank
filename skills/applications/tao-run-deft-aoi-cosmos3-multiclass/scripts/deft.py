@@ -7,6 +7,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+import random
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,7 +19,28 @@ from validate_split_contract import validate
 
 
 def read(path):
-    return json.loads(Path(path).read_text())
+    def unique(pairs):
+        output = {}
+        for k, v in pairs:
+            if k in output:
+                raise ValueError(f"duplicate key {k} in {path}")
+            output[k] = v
+        return output
+
+    return json.loads(Path(path).read_text(), object_pairs_hook=unique)
+
+
+def checkpoint(path):
+    if not path:
+        raise ValueError("missing DCP path")
+    dcp = path.resolve(strict=True)
+    if not any(
+        (folder / ".metadata").is_file()
+        and any(f.stat().st_size for f in folder.glob("*.distcp"))
+        for folder in (dcp, dcp / "model")
+    ):
+        raise ValueError("DCP requires .metadata and nonempty weight shards")
+    return str(dcp)
 
 
 def save(path, data):
@@ -46,6 +68,8 @@ def step(args, root):
         info = inspect_workspace(args.workspace)
         state = {
             "data": info,
+            "sampling": args.sampling,
+            "seed": args.seed,
             "goals": read(args.goals),
             "proxy": {},
             "training": {},
@@ -57,6 +81,32 @@ def step(args, root):
         }
         if not isinstance(state["goals"], list) or not state["goals"]:
             raise ValueError("expected ordered list of goals")
+        for role in ("proxy", "benchmark"):
+            rows = read(info["roles"][role]["path"])
+            evaluate(rows, {}, info["labels"], state["goals"])
+        if args.initial_ids:
+            ids = read(args.initial_ids)
+            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids):
+                raise ValueError("provide unique nonempty initial IDs")
+            available = {
+                row.get("id"): row
+                for row in read(info["roles"]["mining"]["path"])
+                if row.get("id")
+            }
+            if not set(ids) <= available.keys():
+                raise ValueError("every initial ID must come from the mining pool")
+            seed_rows = [available[k] for k in ids]
+            state["training"]["baseline"] = {
+                "checkpoint": checkpoint(args.checkpoint),
+                "added": len(ids),
+                "total": len(ids),
+                "distribution": dict(
+                    Counter(r["conversations"][-1]["value"] for r in seed_rows)
+                ),
+            }
+            save(root / "baseline/assemble/train.json", seed_rows)
+        elif args.checkpoint:
+            raise ValueError("a shared baseline checkpoint requires --initial-ids")
     else:
         state = read(statefile)
         info = state["data"]
@@ -118,7 +168,7 @@ def step(args, root):
                 state["best_label"] = best
                 state["best"] = (
                     "base model"
-                    if best == "baseline"
+                    if best == "baseline" and best not in state["training"]
                     else state["training"][best]["checkpoint"]
                 )
                 if result["passed"] or i >= state["max_iterations"]:
@@ -131,15 +181,27 @@ def step(args, root):
                 else:
                     state.update(status="mine", reason="Proxy below target")
         elif action == "mine":
-            if args.limit <= 0 or not args.similarity:
+            if args.limit <= 0 or (
+                state["sampling"] == "targeted" and not args.similarity
+            ):
                 raise ValueError("provide positive --limit and --similarity")
             pool = read(paths["mining"])
             previous = root / label / "assemble/train.json"
-            old = read(previous) if i else []
+            old = read(previous) if label in state["training"] else []
             used = {r["images"][0] for r in old}
-            chosen = select(
-                state["proxy"][label], pool, used, args.limit, read(args.similarity)
-            )
+            if state["sampling"] == "random":
+                eligible = [
+                    row["images"][0] for row in pool if row["images"][0] not in used
+                ]
+                rng = random.Random(state["seed"] + i)
+                chosen = [
+                    {"path": key, "reason": "random control"}
+                    for key in rng.sample(eligible, min(args.limit, len(eligible)))
+                ]
+            else:
+                chosen = select(
+                    state["proxy"][label], pool, used, args.limit, read(args.similarity)
+                )
             if not chosen:
                 if not args.exhausted:
                     raise ValueError(
@@ -154,7 +216,7 @@ def step(args, root):
                 save(root / key / "mining/selected.json", chosen)
                 save(train, old + new)
                 roles = dict(paths, train=train)
-                if i:
+                if old:
                     roles["previous_train"] = previous
                 validate(
                     roles,
@@ -181,12 +243,7 @@ def step(args, root):
                 raise ValueError(
                     "checkpoint must be inside this iteration's train directory"
                 )
-            if not any(
-                p.is_file() and p.stat().st_size
-                for p in ([ckpt] if ckpt.is_file() else ckpt.rglob("*"))
-            ):
-                raise ValueError("empty checkpoint")
-            state["training"][label]["checkpoint"] = str(ckpt)
+            state["training"][label]["checkpoint"] = checkpoint(ckpt)
             state.update(status="proxy", reason="Awaiting checkpoint Proxy predictions")
     msg = f"iteration={state['iteration']} committed={action} next={state['status']} {state['reason']}"
     state["events"].append(msg)
@@ -205,6 +262,9 @@ def main():
     p.add_argument("--results", type=Path, required=True)
     for name in ["workspace", "goals", "predictions", "similarity", "checkpoint"]:
         p.add_argument("--" + name, type=Path)
+    p.add_argument("--sampling", choices=["targeted", "random"], default="targeted")
+    p.add_argument("--initial-ids", type=Path)
+    p.add_argument("--seed", type=int, default=42)
     p.add_argument("--iterations", type=int, default=3)
     p.add_argument("--limit", type=int, default=80)
     p.add_argument("--exhausted", action="store_true")

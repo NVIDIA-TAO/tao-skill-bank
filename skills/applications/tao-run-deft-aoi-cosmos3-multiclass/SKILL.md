@@ -100,3 +100,17 @@ prediction, score or checkpoint may be invented. Keep dry runs separate.
 
 Use `python3 -m unittest discover -s tests -v` for the offline contract tests.
 Their fixtures do not measure model quality.
+
+## Optional matched-budget controls
+
+For a controlled study, train one common initial LoRA checkpoint from a
+fixed subset of mining IDs. Record the exact JSON array of those IDs.
+Initialize both arms in separate directories with
+`--initial-ids "$IDS" --checkpoint "$SEED_DCP"`. The baseline then evaluates
+that checkpoint, and subsequent train lists retain those records. Use
+`--sampling targeted` for DEFT and `--sampling random --seed 42` for its
+control. For the random arm, omit --similarity and set --limit to the
+actual number added by DEFT at that round. Keep the same optimizer budget,
+input order convention, inference settings, held-out data and checkpoint
+policy. If early stopping prevents an exact match, report the actual
+budgets instead of claiming equal compute. Measure zero-shot separately.

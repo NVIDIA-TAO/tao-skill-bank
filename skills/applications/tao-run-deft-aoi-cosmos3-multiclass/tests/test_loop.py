@@ -123,9 +123,9 @@ class TestLoop(unittest.TestCase):
                 len(json.loads((d / "assemble/train.json").read_text())), i
             )
             self.cli("train", "--checkpoint", d / "train/missing", success=False)
-            self.cli(
-                "train", "--checkpoint", write(d / "train/fixture", {"test": True})
-            )
+            write(d / "train/fixture/.metadata", {})
+            write(d / "train/fixture/0.distcp", {"fixture": True})
+            self.cli("train", "--checkpoint", d / "train/fixture")
             pred[f"proxy_kpi{i}"] = LABELS[i]
             self.cli("proxy", "--predictions", write(self.ws / "proxy", pred))
         final = {
@@ -169,3 +169,52 @@ class TestLoop(unittest.TestCase):
             )
             validate_submission_config(train)
             self.assertEqual(train["custom"]["annotation_mode"], "typed_okng")
+
+    def test_seed_and_control(self):
+        dcp = self.ws / "seed"
+        write(dcp / ".metadata", {})
+        write(dcp / "0.distcp", {"fixture": True})
+        ids = write(self.ws / "initial.json", ["mining_pool0"])
+        self.cli(
+            "init",
+            "--workspace",
+            self.ws,
+            "--goals",
+            write(self.ws / "goals", GOALS),
+            "--initial-ids",
+            ids,
+            "--checkpoint",
+            dcp,
+            "--sampling",
+            "random",
+        )
+        self.cli(
+            "proxy",
+            "--predictions",
+            write(
+                self.ws / "p",
+                {"proxy_kpi0": "OK", "proxy_kpi1": "OK", "proxy_kpi2": "NG BUBBLE"},
+            ),
+        )
+        self.cli("mine", "--limit", "1")
+        train = json.loads((self.out / "iter1/assemble/train.json").read_text())
+        self.assertEqual(len({row["id"] for row in train}), 2)
+        self.assertEqual(train[0]["id"], "mining_pool0")
+        self.assertEqual(
+            json.loads((self.out / "deft_state.json").read_text())["best"], str(dcp)
+        )
+
+    def test_early_success(self):
+        self.cli(
+            "init", "--workspace", self.ws, "--goals", write(self.ws / "goals", GOALS)
+        )
+        for stage, name in [("proxy", "proxy_kpi"), ("benchmark", "benchmark_kpi")]:
+            self.cli(
+                stage,
+                "--predictions",
+                write(
+                    self.ws / "values", {f"{name}{i}": x for i, x in enumerate(LABELS)}
+                ),
+            )
+        self.assertFalse((self.out / "iter1").exists())
+        self.assertIn("Benchmark · 達標", (self.out / "DEFT_REPORT.html").read_text())
