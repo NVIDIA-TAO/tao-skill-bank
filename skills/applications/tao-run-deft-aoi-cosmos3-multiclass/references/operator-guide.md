@@ -61,9 +61,11 @@ workspace/
 
 只檢查資料時，輸入「請使用多類別 DEFT 檢查 ~/workspace，列出每一組的類別與筆數，先不要訓練。」
 
-準備好執行時，輸入以下任一句。
+準備好執行時，若要由系統引導設定 KPI，輸入以下指令。
 
 > Run DEFT on ~/workspace.
+
+若已知道目標，直接把條件放進指令。
 
 > Run multi-class DEFT on ~/workspace. Target Normal precision ≥ 98% and each defect recall ≥ 90%.
 
@@ -117,6 +119,21 @@ iteration=1 committed=benchmark next=complete Proxy passed · Benchmark below ta
 | `ERROR` | 找最後一個成功的 committed 與錯誤的 action。保留工作 ID、錯誤行和平台 log，再處理原因。 |
 | 重連後不確定進度 | 請 Codex「從這次結果目錄的 deft_state.json 接續，先查原工作是否仍在跑，不要重複提交」。請勿手改狀態檔。 |
 | 已更動標註 | 請建立新的結果目錄，保留原本的評估和模型。 |
+
+### 在 Docker 上找出訓練 log
+
+如果平台使用這套 Skill 隨附的 Docker 提交工具，在結果目錄執行以下指令。把 `iter1` 改為想看的輪次。尚未提交訓練時不會有 `train_submission.json`。
+
+```bash
+JOB_FILE=iter1/train/train_submission.json
+if [ -f "$JOB_FILE" ]; then
+  CONTAINER_ID=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["backend_ref"])' "$JOB_FILE")
+  docker inspect --format '{{.State.Status}} {{.State.ExitCode}}' "$CONTAINER_ID"
+  docker logs --tail 50 "$CONTAINER_ID"
+fi
+```
+
+若狀態為 `running`，使用 `docker logs -f "$CONTAINER_ID"` 持續追蹤。若狀態為 `exited`，結束碼 0 表示程序正常退出，仍要核對 checkpoint 是否存在。非零時先查看錯誤行和前後文。已移除的容器無法再用 docker logs 查詢，請改讀工作保存的日誌。
 
 ## 5. 如何解讀 DEFT_REPORT.html
 
