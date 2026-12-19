@@ -222,6 +222,11 @@ def build_docker_argv(
             "--mount",
             _mount(writable_export_parent, str(writable_export_parent), readonly=False),
         ])
+    # Framework 7.2 ships the evaluator but omits cosmos_rl.policy.
+    if immutable_image.endswith("@sha256:897c7cb2088e761bb48003029f1f5ed4fac32997388efe4d158e93dd8d36ac8d"):
+        bridge = pathlib.Path(__file__).with_name("cfw_eval_patch.py").resolve(strict=True)
+        target = "/workspace/.venv/lib/python3.13/site-packages/cosmos_rl/policy/model/hf_models/patch.py"
+        command.extend(["--mount", _mount(bridge, target, readonly=True)])
     if offline:
         command.extend(["-e", "HF_HUB_OFFLINE=1", "-e", "TRANSFORMERS_OFFLINE=1"])
     command.extend([
