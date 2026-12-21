@@ -1,9 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Translate TAO Framework freeform output or SigLIP k-NN output for deft.py."""
+"""Translate TAO Framework freeform output or SigLIP k-NN output for multi-class AOI."""
+
 import argparse
 from pathlib import Path
 
-from deft import read, save
+import json
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def save(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n")
 
 
 def answers(records, outputs):
@@ -61,8 +71,12 @@ def matches(source, target, mined, paths, queries, topn, floor):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["answers", "matches"])
-    parser.add_argument("manifest", type=Path, help="annotation JSON or mining mapping JSON")
-    parser.add_argument("native", type=Path, help="general/results.json or mining directory")
+    parser.add_argument(
+        "manifest", type=Path, help="annotation JSON or mining mapping JSON"
+    )
+    parser.add_argument(
+        "native", type=Path, help="general/results.json or mining directory"
+    )
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     data = read(args.manifest)
@@ -71,8 +85,14 @@ def main():
     else:
         import pyarrow.parquet as pq
 
-        rows = [pq.read_table(args.native / name).to_pylist() for name in
-                ("source_embeddings.parquet", "target_embeddings.parquet", "mined_raw.parquet")]
+        rows = [
+            pq.read_table(args.native / name).to_pylist()
+            for name in (
+                "source_embeddings.parquet",
+                "target_embeddings.parquet",
+                "mined_raw.parquet",
+            )
+        ]
         result = matches(*rows, **data)
     save(args.output, result)
 

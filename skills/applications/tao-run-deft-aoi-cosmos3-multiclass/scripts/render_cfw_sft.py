@@ -67,7 +67,7 @@ def _require_renderer_contract(config: dict[str, Any]) -> None:
         raise _rerender_error("legacy model.tokenizer_model_name is present")
     expected = (
         ("model.attn_implementation", model.get("attn_implementation"), "cosmos"),
-        ("custom.annotation_mode", custom.get("annotation_mode"), "typed_okng"),
+        ("custom.annotation_mode", custom.get("annotation_mode"), "multiclass"),
         ("custom.images_per_record", custom.get("images_per_record"), 2),
     )
     mismatches = [name for name, actual, wanted in expected if actual != wanted]

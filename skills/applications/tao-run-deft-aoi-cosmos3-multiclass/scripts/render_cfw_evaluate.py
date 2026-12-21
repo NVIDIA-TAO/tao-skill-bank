@@ -74,7 +74,7 @@ def build_config(
             "media_dir": media_root,
             "system_prompt": (
                 "Compare the AOI image with its golden reference. "
-                "Respond with exactly OK or NG followed by one defect code from the user prompt."
+                "Return exactly one class name from the user prompt, with no other text."
             ),
         },
         "model": {

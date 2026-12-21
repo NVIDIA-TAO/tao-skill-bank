@@ -40,7 +40,7 @@ from cosmos_framework.utils.reasoner.constant import IGNORE_INDEX
 
 
 class CR3TwoImageShareGPTDataset(Dataset):
-    """Validate and expose typed OK/NG two-image ShareGPT JSON arrays."""
+    """Validate and expose multi-class two-image ShareGPT JSON arrays."""
 
     def __init__(self, annotation_path: str, media_root: str) -> None:
         self.annotation_path = Path(annotation_path).expanduser().resolve(strict=True)
@@ -59,8 +59,8 @@ class CR3TwoImageShareGPTDataset(Dataset):
         turns = row.get("conversations")
         if not isinstance(images, list) or len(images) != 2 or not all(isinstance(item, str) for item in images):
             raise ValueError(f"CR3 record {index} must contain exactly two string image paths")
-        if not isinstance(turns, list) or len(turns) < 2:
-            raise ValueError(f"CR3 record {index} must contain at least two ShareGPT turns")
+        if not isinstance(turns, list) or len(turns) != 2:
+            raise ValueError(f"CR3 record {index} must contain exactly two ShareGPT turns")
         if not all(
             isinstance(turn, dict)
             and turn.get("from") in {"human", "gpt"}
@@ -70,8 +70,8 @@ class CR3TwoImageShareGPTDataset(Dataset):
             raise ValueError(f"CR3 record {index} has an invalid ShareGPT turn")
         if turns[0]["from"] != "human":
             raise ValueError(f"CR3 record {index} must begin with a human turn")
-        if turns[-1].get("from") != "gpt" or not re.fullmatch(r"OK|NG [A-Z][A-Z0-9_-]*", turns[-1]["value"]):
-            raise ValueError(f"CR3 record {index} final assistant label must be OK or NG <UPPERCASE_CODE>")
+        if turns[-1].get("from") != "gpt" or not turns[-1]["value"].strip() or turns[-1]["value"] != turns[-1]["value"].strip():
+            raise ValueError(f"CR3 record {index} final assistant label must be a class name")
         resolved_images = []
         for image in images:
             path = Path(image).expanduser()

@@ -88,7 +88,7 @@ def _require_renderer_contract(config: dict[str, Any]) -> None:
             "dataset.system_prompt",
             dataset.get("system_prompt"),
             "Compare the AOI image with its golden reference. "
-            "Respond with exactly OK or NG followed by one defect code from the user prompt.",
+            "Return exactly one class name from the user prompt, with no other text.",
         ),
         ("model.dtype", model.get("dtype"), "bfloat16"),
         ("model.max_length", model.get("max_length"), 40960),

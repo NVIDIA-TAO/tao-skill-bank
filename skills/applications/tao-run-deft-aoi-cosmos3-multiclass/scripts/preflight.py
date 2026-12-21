@@ -1,116 +1,83 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: Apache-2.0
-"""Read-only multi-class preflight using the Cosmos3 application contracts."""
+"""Check the role contracts and freeze a user-defined vocabulary."""
 
 import argparse
 import hashlib
 import json
-import re
-import sys
 from pathlib import Path
 
-sys.path.append(
-    str(Path(__file__).resolve().parents[2] / "tao-run-deft-aoi-cosmos3" / "scripts")
-)
-import check_annotations
-import validate_sharegpt
-import validate_split_contract
-
-LABEL = re.compile(r"OK|NG [A-Z][A-Z0-9_-]*")
+from check_annotations import ROLE_CONTRACT, check
+from validate_sharegpt import load_records, resolve_image
+from validate_split_contract import validate
 
 
-def inspect_workspace(root):
-    root = Path(root).expanduser().resolve(strict=True)
-    paths = {
-        role: root / "annotations" / spec["filename"]
-        for role, spec in check_annotations.ROLE_CONTRACT.items()
-    }
-    labels = set()
-    seen = {}
-    for role, path in paths.items():
-        for i, row in enumerate(validate_sharegpt.load_records(path)):
-            turns = row.get("conversations")
-            here = f"{path}[{i}]"
-            if (
-                not isinstance(turns, list)
-                or not turns
-                or not isinstance(turns[-1], dict)
-            ):
-                raise ValueError(f"{here}: expected a final assistant label")
-            last = turns[-1]
-            if (
-                len(turns) != 2
-                or not isinstance(turns[0], dict)
-                or turns[0].get("from") != "human"
-                or not isinstance(turns[0].get("value"), str)
-                or last.get("from") != "gpt"
-                or "value" not in last
-            ):
-                raise ValueError(f"{here}: use human and gpt turns with from/value")
-            label = last.get("value", last.get("content"))
-            if (
-                last.get("from", last.get("role")) not in {"gpt", "assistant"}
-                or not isinstance(label, str)
-                or not LABEL.fullmatch(label)
-            ):
-                raise ValueError(
-                    f"{here}: use OK or NG <UPPERCASE_CODE>, got {label!r}"
-                )
-            labels.add(label)
-            if row.get("id") in (".", ".."):
-                raise ValueError(f"{here}: unsafe id")
-    # Scope the typed vocabulary to this check. The original binary CLI stays unchanged.
-    original = validate_sharegpt.VALID_LABELS
-    try:
-        validate_sharegpt.VALID_LABELS = labels
-        report, errors = check_annotations.check(
-            paths, media_root=root, require_files=True
+def read_classes(path):
+    cfg = json.loads(path.read_text())
+    labels = cfg.get("labels") if isinstance(cfg, dict) else None
+    if (
+        not isinstance(labels, list)
+        or len(labels) < 2
+        or any(
+            not isinstance(x, str)
+            or not x
+            or not x.isprintable()
+            or x != x.strip()
+            or x in {"INVALID", "all_defects"}
+            for x in labels
         )
-    finally:
-        validate_sharegpt.VALID_LABELS = original
+        or len(set(labels)) != len(labels)
+        or cfg.get("reference_class") not in labels
+    ):
+        raise ValueError(
+            "Provide unique exact labels and one reference_class from that list"
+        )
+    return {"labels": labels, "reference_class": cfg["reference_class"]}
+
+
+def inspect_workspace(root, *, paths=None, classes=None, media_root=None):
+    root = Path(root).expanduser().resolve(strict=True)
+    media_root = media_root or root
+    paths = paths or {
+        key: root / "annotations" / spec["filename"]
+        for key, spec in ROLE_CONTRACT.items()
+    }
+    cfg = read_classes(classes or root / "classes.json")
+    report, errors = check(paths, media_root=media_root, require_files=True)
     if errors:
         raise ValueError("\n".join(errors))
-    isolation = validate_split_contract.validate(paths, media_root=root)
-    warnings = []
+    isolation = validate(paths, media_root=media_root)
+    seen, warnings = {}, []
     for role, info in report.items():
-        info["mode"] = "typed_okng"
-        missing = sorted(labels - set(info["labels"]))
+        extra = set(info["labels"]) - set(cfg["labels"])
+        missing = set(cfg["labels"]) - set(info["labels"])
+        if extra:
+            raise ValueError(f"{role}: undeclared labels {sorted(extra)}")
         if missing:
-            warnings.append(f"{role} has no samples for {missing}")
+            warnings.append(f"{role}: missing {sorted(missing)}")
         info["sha256"] = hashlib.sha256(paths[role].read_bytes()).hexdigest()
-        for i, row in enumerate(validate_sharegpt.load_records(paths[role])):
-            aoi, gold = [
-                validate_sharegpt.resolve_image(x, root) for x in row["images"]
-            ]
+        for row in load_records(paths[role]):
+            aoi, gold = (resolve_image(x, media_root) for x in row["images"])
             if aoi == gold:
-                raise ValueError(f"{role}[{i}]: AOI and Golden paths are identical")
-            digest = hashlib.sha256(aoi.read_bytes()).hexdigest()
-            if digest in seen and seen[digest][0] != role:
-                raise ValueError(
-                    f"AOI content leakage: {seen[digest]} and {(role, str(aoi))}"
-                )
-            seen[digest] = (role, str(aoi))
-    if "OK" not in labels or len(labels) < 2:
-        raise ValueError(
-            "expected OK and at least one defect type across the workspace"
-        )
-    return {
-        "workspace": str(root),
-        "labels": sorted(labels),
-        "roles": report,
-        "isolation": isolation,
-        "warnings": warnings,
-    }
+                raise ValueError(f"{role}: identical input and reference path")
+            key = hashlib.sha256(aoi.read_bytes()).digest()
+            if seen.setdefault(key, role) != role:
+                raise ValueError(f"AOI content leakage between {seen[key]} and {role}")
+    return dict(
+        cfg, roles=report, isolation=isolation, warnings=warnings, workspace=str(root)
+    )
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", type=Path, required=True)
-    args = parser.parse_args()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--workspace", type=Path, required=True)
+    p.add_argument("--classes", type=Path)
+    args = p.parse_args()
     try:
         print(
-            json.dumps(inspect_workspace(args.workspace), indent=2, ensure_ascii=False)
+            json.dumps(
+                inspect_workspace(args.workspace, classes=args.classes), indent=2
+            )
         )
-    except (OSError, ValueError, TypeError) as exc:
-        parser.exit(2, f"preflight failed: {exc}\n")
+    except (ValueError, OSError) as exc:
+        p.error(str(exc))

@@ -93,5 +93,5 @@ media_root = "__TAO_CR3_MEDIA_ROOT__"
 seed = 42
 fsdp_master_dtype = "bfloat16"
 model_max_length = 40960
-annotation_mode = "typed_okng"
+annotation_mode = "multiclass"
 images_per_record = 2
