@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise the official v6 lifecycle without an accelerator."""
 
-import json
 import sys
 import tempfile
 import unittest
@@ -169,3 +168,99 @@ class Lifecycle(unittest.TestCase):
             analyze_gaps.analyze(read(self.s), self.raw, "benchmark")
         with self.assertRaises(ValueError):
             preflight.inspect_workspace(self.ws)
+
+    def test_mining_and_lineage(self):
+        import pyarrow.parquet as pq
+        from metrics import mine_candidates
+        from emit_mined_sharegpt import emit_records
+        from assemble_training_json import assemble
+        import validate_split_contract
+
+        state = read(self.s)
+        proxy = [
+            {
+                "video_id": r["video_id"].replace("benchmark", "proxy"),
+                "response": "Clear",
+            }
+            for r in self.raw
+        ]
+        result = analyze_gaps.analyze(state, proxy, "proxy")
+        gap = self.r / "baseline/proxy_rcca/gaps_summary.json"
+        save(gap, result["gaps_summary"])
+        state.update(
+            current_iteration=1,
+            iterations={
+                "baseline": {"proxy_gaps_summary": str(gap)},
+                "iter1": {"stage_completed": "anomalygen"},
+            },
+        )
+        save(self.s, state)
+        d = self.r / "iter1/mining"
+        save(
+            d / "mapping.json",
+            {
+                "topn": 3,
+                "floor": 0.9,
+                "paths": {
+                    str(self.ws / f"mining_pool-{i}"): f"mining_pool-{i}"
+                    for i in range(3)
+                },
+                "queries": {
+                    str(self.ws / f"proxy_kpi-{i}"): f"proxy_kpi-{i}" for i in [1, 2]
+                },
+            },
+        )
+        save(
+            d / "similarity.json",
+            {
+                "mining_pool-1": {"proxy_kpi-1": 0.95},
+                "mining_pool-0": {"proxy_kpi-1": 0.99},
+            },
+        )
+        self.assertEqual(mine_candidates(self.s, d, 1), 1)
+        paths = pq.read_table(d / "mined_candidates.parquet")["filepath"].to_pylist()
+        pool = read(self.ws / "annotations/mining_pool.json")
+        records, _ = emit_records(paths, pool, media_root=self.ws, relative=True)
+        self.assertEqual(records, [pool[1]])
+        save(d / "new.json", records)
+        merged, _ = assemble(None, [d / "new.json"], dedupe=True, validation_paths=[])
+        save(d / "train.json", merged)
+        self.assertEqual(
+            validate_split_contract.main(
+                ["--workspace", str(self.ws), "--train", str(d / "train.json")]
+            ),
+            0,
+        )
+        save(gap, dict(result["gaps_summary"], evaluation_role="benchmark"))
+        with self.assertRaises(ValueError):
+            mine_candidates(self.s, d, 1)
+
+    def test_unseen_predicted_class_is_not_an_automatic_pass(self):
+        self.raw[0]["full_response"] = "Bent"
+        out = analyze_gaps.analyze(read(self.s), self.raw, "benchmark")
+        self.assertIsNone(out["metrics_summary"]["scores"]["Clear"]["precision"])
+        self.assertEqual(out["metric_result"]["constraints"]["undefined_goals"], 1)
+        self.assertFalse(out["metrics_summary"]["kpi"]["met"])
+
+    def test_content_leakage(self):
+        (self.ws / "mining_pool-1").write_text("benchmark_kpi-2")
+        with self.assertRaisesRegex(ValueError, "leakage"):
+            preflight.inspect_workspace(self.ws)
+
+    def test_no_skipping_proxy(self):
+        args = [
+            "--results-dir",
+            str(self.r),
+            "--iter-label",
+            "iter1",
+            "--stage",
+            "anomalygen",
+            "--summary",
+            "Mining only",
+            "--duration-sec",
+            "0",
+            "--skip",
+        ]
+        original = self.s.read_bytes()
+        self.assertEqual(commit_stage.main(args), 2)
+        self.assertEqual(original, self.s.read_bytes())

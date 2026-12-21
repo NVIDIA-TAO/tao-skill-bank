@@ -144,7 +144,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         type=pathlib.Path,
-        help="Current real Mining or synthetic AnomalyGen records; repeat for each producer.",
+        help="New class-labeled pairs from the mining pool.",
     )
     parser.add_argument("--output", required=True, type=pathlib.Path)
     parser.add_argument("--summary", default=None, type=pathlib.Path)

@@ -281,29 +281,6 @@ def _required_json_file(value: pathlib.Path | None, flag: str) -> str:
     return path
 
 
-def _required_allocation(
-    value: pathlib.Path | None, flag: str
-) -> tuple[str, int]:
-    path = _required_file(value, flag)
-    try:
-        payload = json.loads(pathlib.Path(path).read_text())
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ValueError(f"{flag} must be a JSON object: {path} ({exc})") from exc
-    if not isinstance(payload, dict) or not payload:
-        raise ValueError(f"{flag} must be a non-empty defect-to-count JSON object")
-    invalid = {
-        str(defect): count
-        for defect, count in payload.items()
-        if not isinstance(count, int) or isinstance(count, bool) or count < 0
-    }
-    if invalid:
-        raise ValueError(f"{flag} contains invalid allocation counts: {invalid}")
-    allocated = sum(payload.values())
-    if allocated <= 0:
-        raise ValueError(f"{flag} must allocate at least one sample")
-    return path, allocated
-
-
 def _required_validation_report(
     value: pathlib.Path | None, flag: str
 ) -> str:
@@ -739,9 +716,6 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--benchmark-metrics-summary", type=pathlib.Path)
     parser.add_argument("--metric-result", type=pathlib.Path)
     parser.add_argument("--mining-targets", type=pathlib.Path)
-    parser.add_argument("--anomalygen-sdg", type=pathlib.Path)
-    parser.add_argument("--anomalygen-allocation", type=pathlib.Path)
-    parser.add_argument("--anomalygen-sharegpt", type=pathlib.Path)
     parser.add_argument(
         "--skip",
         action="store_true",

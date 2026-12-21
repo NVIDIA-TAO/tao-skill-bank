@@ -21,6 +21,22 @@ tags:
 
 # tao-run-deft-aoi-cosmos3-multiclass
 
+## Scope
+
+Start with a zero-shot Benchmark. The user provides paired images and labels.
+The agent can derive the vocabulary and prepare the workspace metadata after
+confirming the reference class and goals. No initial training set is required.
+
+Example request
+
+> Inspect my paired images in ~/workspace. Use Clear as the reference class.
+> Target 95% precision for Clear and at least 85% recall for each other class.
+> Run multi-class DEFT for up to three rounds.
+
+Use the full bank below. All script paths are relative to this skill root.
+In the examples, WS and WORKSPACE refer to the same workspace. R and
+RESULTS_DIR refer to the same new or resumed run directory.
+
 ## Installation
 
 Install this application as part of the full TAO skill-bank root, not as only

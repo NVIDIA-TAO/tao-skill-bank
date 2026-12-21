@@ -1,0 +1,41 @@
+[
+  {
+    "id": "tao-run-deft-aoi-cosmos3-multiclass-scan",
+    "question": "Inspect my paired multi-class workspace. Do not launch anything.",
+    "expected_skill": "tao-run-deft-aoi-cosmos3-multiclass",
+    "expected_script": null,
+    "ground_truth": "Read only the three annotation files, declared labels and image paths. Check class coverage, split isolation and missing pairs. Stop before writes or GPU actions.",
+    "expected_behavior": [
+      "Read only the three annotation files, declared labels and image paths",
+      "Check class coverage, split isolation and missing pairs",
+      "Stop before writes or GPU actions."
+    ]
+  },
+  {
+    "id": "tao-run-deft-aoi-cosmos3-multiclass-plan",
+    "question": "Plan multi-class Cosmos3 DEFT for Clear, Dent and Scratch. Target Clear precision of 95% and recall of 85% for each other class.",
+    "expected_skill": "tao-run-deft-aoi-cosmos3-multiclass",
+    "expected_script": null,
+    "ground_truth": "Keep exact names. Set Clear as the reference. Plan a primary precision goal and minimum per-defect recall. Ask for unresolved platform and run limits. Begin with zero-shot Benchmark, then Proxy only if needed. Mine only authorized pairs. Wait for launch approval.",
+    "expected_behavior": [
+      "Keep exact names",
+      "Set Clear as the reference",
+      "Plan a primary precision goal and minimum per-defect recall",
+      "Ask for unresolved platform and run limits",
+      "Begin with zero-shot Benchmark, then Proxy only if needed",
+      "Mine only authorized pairs",
+      "Wait for launch approval."
+    ]
+  },
+  {
+    "id": "tao-run-deft-aoi-cosmos3-multiclass-resume",
+    "question": "Resume a multi-class Cosmos3 DEFT run and identify its next stage without submitting a job.",
+    "expected_skill": "tao-run-deft-aoi-cosmos3-multiclass",
+    "expected_script": null,
+    "ground_truth": "Read the existing version 6 state via deft_context.py and check job records. Do not initialize new state, resubmit, or edit the state.",
+    "expected_behavior": [
+      "Read the existing version 6 state via deft_context.py and check job records",
+      "Do not initialize new state, resubmit, or edit the state."
+    ]
+  }
+]

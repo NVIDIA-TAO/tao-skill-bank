@@ -129,7 +129,7 @@ cosmos-framework-evaluate --config /tao/config/evaluate.toml
 ```
 
 The rendered Evaluate profile is single-GPU BF16, batch size 1, one frame per
-image, `torchcodec-cuda-on-demand` decoding, temperature 0, and at most four
+image, `torchcodec-cuda-on-demand` decoding, temperature 0, and at most 32
 output tokens.
 Proxy and Benchmark annotations remain two-image ShareGPT arrays; the native
 Framework evaluator receives the ordered pair for each prompt.
@@ -154,8 +154,8 @@ public inference command:
 ```bash
 cosmos-framework-inference \
   --model_path MODEL --torch_dtype bfloat16 --device_map auto --num_gpus 1 \
-  --type image --media IMAGE --prompt 'Return one exact class name from the supplied list.' \
-  --max_new_tokens 4 --results_dir RESULTS --enable_lora false
+  --type image --media IMAGE --prompt 'Return one class from the supplied list.' \
+  --max_new_tokens 32 --results_dir RESULTS --enable_lora false
 ```
 
 For a DCP add `--config_file`, `--export_dir`, and

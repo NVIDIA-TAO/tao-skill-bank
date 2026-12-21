@@ -37,5 +37,5 @@ List the worst sample IDs and explain why each is high priority.
 
 ## 6. Recommended Actions
 
-Name concrete mining targets and SDG defect/count targets for the next
+Describe class confusions and invalid predictions. Name concrete mining targets for the next
 iteration.
