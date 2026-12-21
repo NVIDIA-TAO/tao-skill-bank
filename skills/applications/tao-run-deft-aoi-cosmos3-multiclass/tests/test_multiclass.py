@@ -13,6 +13,7 @@ import deft_context
 import finalize_run
 import init_deft_state
 import preflight
+import render_report
 from native_results import read, save
 
 
@@ -246,6 +247,14 @@ class Lifecycle(unittest.TestCase):
         (self.ws / "mining_pool-1").write_text("benchmark_kpi-2")
         with self.assertRaisesRegex(ValueError, "leakage"):
             preflight.inspect_workspace(self.ws)
+
+    def test_skip_reason_in_report(self):
+        phase = {"anomalygen_skipped": True, "anomalygen_skip_reason": "Mining <only>"}
+        state = {"iterations": {"iter1": phase}}
+        rows = render_report._artifact_rows(state, {})
+        self.assertIn("Mining &lt;only&gt;", rows)
+        del phase["anomalygen_skip_reason"]
+        self.assertIn("SKIPPED</span></td><td>not available", render_report._artifact_rows(state, {}))
 
     def test_no_skipping_proxy(self):
         args = [

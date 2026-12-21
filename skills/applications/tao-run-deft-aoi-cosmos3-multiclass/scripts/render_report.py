@@ -663,7 +663,7 @@ def _artifact_rows(state: dict[str, Any], contract: dict[str, Any]) -> str:
                 )
         if phase.get("anomalygen_skipped"):
             rows.append(
-                f'<tr><td>{_escape(label.title())}</td><td>AnomalyGen</td><td><span class="badge muted">SKIPPED</span></td><td>documented skip: driving Proxy RCCA recorded zero false accepts</td></tr>'
+                f'<tr><td>{_escape(label.title())}</td><td>AnomalyGen</td><td><span class="badge muted">SKIPPED</span></td><td>{_fmt(phase.get("anomalygen_skip_reason"))}</td></tr>'
             )
     return "\n".join(rows)
 
